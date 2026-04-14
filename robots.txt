@@ -1,0 +1,3 @@
+# Bloqueia todos os robôs de busca - site privado
+User-agent: *
+Disallow: /
