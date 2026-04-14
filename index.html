@@ -1,0 +1,3317 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WS Analista + NITA</title>
+    <link rel="icon" href="data:;base64,iVBORw0KGgo=">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <style>
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes pulse {
+        0% {
+          box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.7);
+        }
+        70% {
+          box-shadow: 0 0 0 10px rgba(79, 70, 229, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(79, 70, 229, 0);
+        }
+      }
+      .chart-container {
+        height: 200px;
+        width: 100%;
+        max-width: 400px;
+        margin: 0 auto;
+      }
+      .chart-container canvas {
+        max-height: 180px;
+      }
+      .sentiment-positive {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      }
+      .sentiment-negative {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      }
+      .sentiment-neutral {
+        background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+      }
+      .spin {
+        animation: spin 3s linear infinite;
+      }
+      .quantum-pulse {
+        animation: pulse 2s infinite;
+      }
+
+      .theme-classic {
+        background-color: #f3f4f6;
+        color: #111827;
+      }
+      .theme-classic .theme-bg {
+        background-color: #ffffff;
+      }
+      .theme-dark {
+        background-color: #1a202c;
+        color: #f7fafc;
+      }
+      .theme-dark .theme-bg {
+        background-color: #2d3748;
+      }
+      .theme-dark .text-gray-800 {
+        color: #f7fafc;
+      }
+      .theme-dark .text-gray-600 {
+        color: #a0aec0;
+      }
+      .theme-dark .text-gray-500 {
+        color: #718096;
+      }
+      .theme-dark .border-gray-200 {
+        border-color: #4a5568;
+      }
+      .theme-dark .bg-gray-50 {
+        background-color: #2d3748;
+      }
+      .theme-dark .hover\:bg-gray-50:hover {
+        background-color: #4a5568;
+      }
+
+      .signal-buy {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      }
+      .signal-sell {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      }
+      .signal-neutral {
+        background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+      }
+
+      /* Flash Cards de Alertas NITA */
+      .flash-card {
+        position: relative;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 12px;
+        animation: flashCardAlert 0.6s ease-out;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        border-left: 5px solid;
+        transition:
+          transform 0.2s ease,
+          opacity 0.3s ease;
+      }
+      .flash-card:hover {
+        transform: translateX(4px);
+      }
+      .flash-card.entry-long {
+        background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+        border-left-color: #059669;
+      }
+      .flash-card.entry-short {
+        background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+        border-left-color: #dc2626;
+      }
+      .flash-card.prediction {
+        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        border-left-color: #2563eb;
+      }
+      .flash-card.alert {
+        background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+        border-left-color: #d97706;
+      }
+      .flash-card-close {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.1);
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        color: #6b7280;
+        transition: all 0.2s;
+      }
+      .flash-card-close:hover {
+        background: rgba(0, 0, 0, 0.2);
+        color: #111827;
+      }
+      .flash-card-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .flash-card-body {
+        font-size: 13px;
+        line-height: 1.5;
+        color: #374151;
+      }
+      .flash-card-timestamp {
+        font-size: 11px;
+        color: #9ca3af;
+        margin-top: 8px;
+      }
+      @keyframes flashCardAlert {
+        0% {
+          opacity: 0;
+          transform: translateY(-20px) scale(0.95);
+        }
+        50% {
+          opacity: 1;
+          transform: translateY(5px) scale(1.02);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      .flash-card-alert-icon {
+        animation: alertPulse 1s ease-in-out 3;
+      }
+      @keyframes alertPulse {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.7;
+          transform: scale(1.2);
+        }
+      }
+
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+      }
+      .modal.active {
+        display: flex;
+      }
+
+      /* Estilos do sistema de cálculo integrado */
+      .tab-content {
+        display: none;
+      }
+      .tab-content.active {
+        display: block;
+      }
+      .sub-tab {
+        transition: all 0.3s ease;
+        border-bottom: 2px solid transparent;
+      }
+      .sub-tab.active {
+        background-color: #4f46e5;
+        color: white;
+        border-bottom-color: #312e81;
+      }
+      .sub-tab-content {
+        display: none;
+      }
+      .sub-tab-content.active {
+        display: block;
+      }
+      .result-card {
+        transition: all 0.3s ease;
+      }
+      .result-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      }
+      .input-highlight {
+        border-left: 4px solid #4f46e5;
+      }
+
+      .futurist-theme {
+        background: linear-gradient(
+          135deg,
+          #0f0f23 0%,
+          #1a1a2e 50%,
+          #16213e 100%
+        );
+        color: #e2e8f0;
+      }
+      .futurist-theme-2 {
+        background: linear-gradient(
+          135deg,
+          #0c0c0c 0%,
+          #1a1a1a 50%,
+          #2d2d2d 100%
+        );
+        color: #f0f0f0;
+      }
+
+      .loading-spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        border-top-color: #fff;
+        animation: spin 1s ease-in-out infinite;
+      }
+    </style>
+  </head>
+  <body class="theme-classic font-sans">
+    <!-- Tela de Login -->
+    <div
+      id="loginScreen"
+      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+    >
+      <div class="bg-white rounded-lg shadow-xl p-8 w-96">
+        <div class="text-center mb-6">
+          <i class="fas fa-atom text-4xl text-indigo-600 mb-2"></i>
+          <h2 class="text-2xl font-bold">WS Analista + NITA</h2>
+          <p class="text-gray-600">Faça login para continuar</p>
+        </div>
+        <div class="space-y-4">
+          <input
+            type="text"
+            id="loginUsername"
+            placeholder="Usuário"
+            class="w-full p-2 border rounded"
+          />
+          <input
+            type="password"
+            id="loginPassword"
+            placeholder="Senha"
+            class="w-full p-2 border rounded"
+          />
+          <button
+            id="btnLogin"
+            class="w-full bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700"
+          >
+            Entrar
+          </button>
+          <div id="loginError" class="text-red-500 text-sm hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Painel Principal -->
+    <div id="mainPanel" class="hidden flex h-screen overflow-hidden">
+      <!-- Sidebar -->
+      <div
+        class="sidebar bg-indigo-800 text-white w-64 flex-shrink-0 transform -translate-x-full md:translate-x-0 transition duration-200 ease-in-out fixed h-full z-50"
+        id="sidebar"
+      >
+        <div
+          class="p-4 flex items-center justify-between border-b border-indigo-700"
+        >
+          <div class="flex items-center space-x-2">
+            <i class="fas fa-atom text-2xl text-blue-300 spin"></i>
+            <span class="text-xl font-bold">WS Analista</span>
+          </div>
+          <button id="sidebarClose" class="md:hidden text-white">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <div class="p-4">
+          <div
+            class="flex items-center space-x-3 p-3 rounded-lg bg-indigo-700 mb-4"
+          >
+            <div
+              class="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center"
+            >
+              <i class="fas fa-user"></i>
+            </div>
+            <div>
+              <p class="font-medium" id="userName">Carregando...</p>
+              <p class="text-xs text-indigo-200" id="userEmail">...</p>
+            </div>
+          </div>
+          <nav>
+            <div class="space-y-1">
+              <a
+                href="#"
+                class="nav-item flex items-center space-x-3 p-3 rounded-lg bg-indigo-700 text-white"
+                data-page="dashboard"
+              >
+                <i class="fas fa-tachometer-alt w-5 text-center"></i>
+                <span>Dashboard</span>
+              </a>
+              <a
+                href="#"
+                class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-indigo-700 text-indigo-100 hover:text-white"
+                data-page="hipoteses"
+              >
+                <i class="fas fa-brain w-5 text-center"></i>
+                <span>Hipóteses</span>
+              </a>
+              <a
+                href="#"
+                class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-indigo-700 text-indigo-100 hover:text-white"
+                data-page="vies"
+              >
+                <i class="fas fa-chart-line w-5 text-center"></i>
+                <span>Viés do Dia</span>
+              </a>
+              <a
+                href="#"
+                class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-indigo-700 text-indigo-100 hover:text-white"
+                data-page="calculations"
+              >
+                <i class="fas fa-calculator w-5 text-center"></i>
+                <span>Sistema de Cálculo</span>
+              </a>
+              <a
+                href="#"
+                class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-indigo-700 text-indigo-100 hover:text-white"
+                data-page="journal"
+              >
+                <i class="fas fa-history w-5 text-center"></i>
+                <span>Histórico</span>
+              </a>
+              <a
+                href="#"
+                class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-indigo-700 text-indigo-100 hover:text-white"
+                data-page="market"
+              >
+                <i class="fas fa-globe w-5 text-center"></i>
+                <span>Mercado</span>
+              </a>
+              <!-- NOVO: Menu NITA -->
+              <a
+                href="#"
+                class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-indigo-700 text-indigo-100 hover:text-white"
+                data-page="nita"
+              >
+                <i class="fas fa-robot w-5 text-center"></i>
+                <span>NITA</span>
+              </a>
+              <a
+                href="#"
+                class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-indigo-700 text-indigo-100 hover:text-white"
+                data-page="nita-vision"
+              >
+                <i class="fas fa-eye w-5 text-center"></i>
+                <span>NITA Vision</span>
+              </a>
+              <a
+                href="#"
+                class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-indigo-700 text-indigo-100 hover:text-white"
+                data-page="knowledge"
+              >
+                <i class="fas fa-database w-5 text-center"></i>
+                <span>Base de Conhecimento</span>
+              </a>
+              <a
+                href="#"
+                class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-indigo-700 text-indigo-100 hover:text-white"
+                data-page="config"
+              >
+                <i class="fas fa-cog w-5 text-center"></i>
+                <span>Configurações</span>
+              </a>
+            </div>
+          </nav>
+          <div class="mt-8 pt-4 border-t border-indigo-700">
+            <button
+              id="logoutBtn"
+              class="flex items-center space-x-3 p-3 rounded-lg hover:bg-indigo-700 text-indigo-100 hover:text-white w-full"
+            >
+              <i class="fas fa-sign-out-alt w-5 text-center"></i>
+              <span>Sair</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Content -->
+      <div
+        class="content flex-1 flex flex-col overflow-hidden ml-0 md:ml-64 transition-all duration-200"
+      >
+        <header class="bg-white shadow-sm z-10 theme-bg">
+          <div class="flex items-center justify-between p-4">
+            <div class="flex items-center space-x-4">
+              <button id="sidebarToggle" class="md:hidden text-gray-600">
+                <i class="fas fa-bars"></i>
+              </button>
+              <h1 class="text-xl font-bold text-gray-800" id="pageTitle">
+                Dashboard
+              </h1>
+            </div>
+            <div class="flex items-center space-x-4">
+              <!-- NOVO: Botão de Configuração de Margem -->
+              <button
+                id="marginConfigBtn"
+                class="p-2 rounded-full hover:bg-gray-200 relative"
+                title="Configurar Margem"
+              >
+                <i class="fas fa-coins text-yellow-600 text-xl"></i>
+              </button>
+              <div
+                class="flex items-center space-x-2 bg-gray-100 rounded-lg p-1"
+                id="themeSelector"
+              >
+                <button
+                  class="theme-btn p-2 rounded-md bg-white shadow"
+                  data-theme="classic"
+                  title="Tema Clássico"
+                >
+                  <i class="fas fa-sun text-yellow-500"></i>
+                </button>
+                <button
+                  class="theme-btn p-2 rounded-md"
+                  data-theme="dark"
+                  title="Tema Escuro"
+                >
+                  <i class="fas fa-moon text-gray-600"></i>
+                </button>
+              </div>
+              <div class="relative">
+                <button
+                  id="notificationsBtn"
+                  class="p-2 rounded-full hover:bg-gray-200 relative"
+                >
+                  <i class="fas fa-bell text-gray-600"></i>
+                  <span
+                    class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full hidden"
+                  ></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-4 bg-gray-50" id="mainContent">
+          <!-- Conteúdo dinâmico -->
+        </main>
+      </div>
+    </div>
+
+    <!-- Modal de Configuração de Margem -->
+    <div id="marginModal" class="modal">
+      <div class="bg-white rounded-lg shadow-xl p-6 w-96">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-bold">💰 Configuração de Margem</h2>
+          <button
+            id="closeMarginModal"
+            class="text-gray-500 hover:text-gray-700"
+          >
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"
+              >Capital Disponível (R$)</label
+            >
+            <input
+              type="number"
+              id="capitalAmount"
+              class="w-full p-2 border rounded"
+              step="1000"
+              value="100000"
+            />
+            <p class="text-xs text-gray-500 mt-1">
+              Valor total que você tem para operar
+            </p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"
+              >Margem por Contrato (R$)</label
+            >
+            <input
+              type="number"
+              id="marginPerContract"
+              class="w-full p-2 border rounded"
+              step="100"
+              value="5000"
+            />
+            <p class="text-xs text-gray-500 mt-1">
+              Valor exigido por contrato (WIN ~ R$5.000, WDO ~ R$500)
+            </p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"
+              >Risco Máximo por Trade (%)</label
+            >
+            <input
+              type="number"
+              id="maxRiskPercent"
+              class="w-full p-2 border rounded"
+              step="0.5"
+              value="1.0"
+            />
+            <p class="text-xs text-gray-500 mt-1">
+              Porcentagem do capital que você arrisca por operação
+            </p>
+          </div>
+          <div class="bg-gray-50 p-3 rounded">
+            <p class="text-sm font-medium">📊 Cálculo de Capacidade:</p>
+            <p class="text-sm" id="capacityPreview">Máximo de contratos: 20</p>
+            <p class="text-xs text-gray-500 mt-1">
+              Baseado no capital e margem atual
+            </p>
+          </div>
+          <button
+            id="saveMarginConfig"
+            class="w-full bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700"
+          >
+            Salvar Configurações
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+            // ========== CONFIGURAÇÕES DA API ==========
+            const API_BASE = "http://localhost:8000/api/v1";
+            let authToken = localStorage.getItem("token") || null;
+
+            // ========== CONFIGURAÇÕES DE MARGEM ==========
+            let marginConfig = {
+              capital: 100000,
+              margin_per_contract: 5000,
+              max_risk_percent: 0.01,
+            };
+
+            function loadMarginConfig() {
+              const saved = localStorage.getItem("nita_margin_config");
+              if (saved) {
+                try {
+                  const config = JSON.parse(saved);
+                  marginConfig = config;
+                  document.getElementById("capitalAmount").value =
+                    marginConfig.capital;
+                  document.getElementById("marginPerContract").value =
+                    marginConfig.margin_per_contract;
+                  document.getElementById("maxRiskPercent").value =
+                    marginConfig.max_risk_percent * 100;
+                  updateCapacityPreview();
+                } catch (e) {}
+              }
+            }
+
+            function saveMarginConfig() {
+              marginConfig.capital =
+                parseFloat(document.getElementById("capitalAmount").value) || 100000;
+              marginConfig.margin_per_contract =
+                parseFloat(document.getElementById("marginPerContract").value) ||
+                5000;
+              marginConfig.max_risk_percent =
+                parseFloat(document.getElementById("maxRiskPercent").value) / 100 ||
+                0.01;
+
+              localStorage.setItem(
+                "nita_margin_config",
+                JSON.stringify(marginConfig),
+              );
+              updateCapacityPreview();
+              document.getElementById("marginModal").classList.remove("active");
+
+              if (pageManager.currentPage === "nita") {
+                pageManager.loadPage("nita");
+              }
+
+              alert("Configurações salvas com sucesso!");
+            }
+
+            function updateCapacityPreview() {
+              const maxContracts = Math.floor(
+                marginConfig.capital / marginConfig.margin_per_contract,
+              );
+              document.getElementById("capacityPreview").innerHTML =
+                `Máximo de contratos: ${maxContracts}<br>Risco por trade: R$ ${(marginConfig.capital * marginConfig.max_risk_percent).toFixed(2)}`;
+            }
+
+            function getMaxContracts() {
+              return Math.floor(
+                marginConfig.capital / marginConfig.margin_per_contract,
+              );
+            }
+
+            function getRiskAmount() {
+              return marginConfig.capital * marginConfig.max_risk_percent;
+            }
+
+            // ========== FUNÇÕES DE AUTENTICAÇÃO ==========
+            async function login(username, password) {
+              const res = await fetch(`${API_BASE}/auth/login`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password }),
+              });
+              if (!res.ok) throw new Error("Credenciais inválidas");
+              const data = await res.json();
+              authToken = data.access_token;
+              localStorage.setItem("token", authToken);
+              return true;
+            }
+
+            function logout() {
+              authToken = null;
+              localStorage.removeItem("token");
+              document.getElementById("loginScreen").classList.remove("hidden");
+              document.getElementById("mainPanel").classList.add("hidden");
+            }
+
+            // ========== REQUISIÇÕES AUTENTICADAS ==========
+            async function apiFetch(endpoint, options = {}) {
+              const headers = {
+                "Content-Type": "application/json",
+                ...options.headers,
+              };
+              if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+              const response = await fetch(`${API_BASE}${endpoint}`, {
+                ...options,
+                headers,
+              });
+              if (response.status === 401) {
+                logout();
+                throw new Error("Sessão expirada");
+              }
+              if (!response.ok) {
+                const error = await response.json().catch(() => ({}));
+                throw new Error(error.detail || `HTTP ${response.status}`);
+              }
+              return response.json();
+            }
+
+            // ========== FUNÇÕES NITA ==========
+            async function setNitaMode(mode) {
+              try {
+                const response = await fetch(`${API_BASE}/nita/mode`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ mode: mode }),
+                });
+                if (response.ok) {
+                  alert(`Modo ${mode.toUpperCase()} ativado com sucesso!`);
+                  if (pageManager.currentPage === "nita")
+                    pageManager.loadPage("nita");
+                  return true;
+                }
+                return false;
+              } catch (e) {
+                alert("Erro ao alterar modo");
+                return false;
+              }
+            }
+
+            async function startNita() {
+              try {
+                const response = await fetch(`${API_BASE}/nita/start`, {
+                  method: "POST",
+                });
+                if (response.ok) {
+                  alert("NITA iniciada com sucesso!");
+                  if (pageManager.currentPage === "nita")
+                    pageManager.loadPage("nita");
+                  return true;
+                }
+                return false;
+              } catch (e) {
+                alert("Erro ao iniciar NITA");
+                return false;
+              }
+            }
+
+            async function stopNita() {
+              try {
+                const response = await fetch(`${API_BASE}/nita/stop`, {
+                  method: "POST",
+                });
+                if (response.ok) {
+                  alert("NITA parada.");
+                  if (pageManager.currentPage === "nita")
+                    pageManager.loadPage("nita");
+                  return true;
+                }
+                return false;
+              } catch (e) {
+                alert("Erro ao parar NITA");
+                return false;
+              }
+            }
+
+            // ========== GERENCIADOR DE PÁGINAS ==========
+            const pageManager = {
+              currentPage: "dashboard",
+              voiceModeEnabled: false,
+              micEnabled: false,
+              _recognition: null,
+              _recognitionActive: false,
+              async loadPage(page) {
+                this.currentPage = page;
+                const titles = {
+                  dashboard: "Dashboard",
+                  hipoteses: "Hipóteses de Mercado",
+                  vies: "Viés do Dia",
+                  calculations: "Cálculos",
+                  journal: "Histórico",
+                  market: "Mercado",
+                  nita: "🤖 NITA - Neural Intelligence Trading Agent",
+                  "nita-vision": "👁️ NITA Vision — Análise Visual de Mercado",
+                  config: "Configurações",
+                };
+                document.getElementById("pageTitle").textContent =
+                  titles[page] || page;
+
+                const content = document.getElementById("mainContent");
+                content.innerHTML =
+                  '<div class="flex justify-center items-center h-64"><i class="fas fa-spinner fa-spin text-3xl text-indigo-600"></i></div>';
+
+                try {
+                  if (page === "dashboard") await this.loadDashboard();
+                  else if (page === "hipoteses") await this.loadHipoteses();
+                  else if (page === "vies") await this.loadVies();
+                  else if (page === "calculations") await this.loadCalculations();
+                  else if (page === "journal") await this.loadJournal();
+                  else if (page === "market") await this.loadMarket();
+                  else if (page === "nita") await this.loadNita();
+                  else if (page === "nita-vision") await this.loadNitaVision();
+                  else if (page === "knowledge") await this.loadKnowledge();
+                  else if (page === "config") await this.loadConfig();
+                } catch (error) {
+                  content.innerHTML = `<div class="bg-red-100 text-red-700 p-4 rounded">Erro: ${error.message}</div>`;
+                }
+              },
+
+              async loadNita() {
+                let nitaStatus = null;
+                let regime = null;
+                let signals = [];
+                let risk = null;
+
+                try {
+                  const statusRes = await fetch(`${API_BASE}/nita/status`);
+                  if (statusRes.ok) nitaStatus = await statusRes.json();
+
+                  const regimeRes = await fetch(`${API_BASE}/nita/regime`);
+                  if (regimeRes.ok) regime = await regimeRes.json();
+
+                  const signalsRes = await fetch(`${API_BASE}/nita/signals`);
+                  if (signalsRes.ok) signals = await signalsRes.json();
+
+                  const riskRes = await fetch(`${API_BASE}/nita/risk/status`);
+                  if (riskRes.ok) risk = await riskRes.json();
+                } catch (e) {
+                  console.error("Erro ao carregar dados NITA:", e);
+                }
+
+                const modo = nitaStatus?.mode || "unknown";
+                const rodando = nitaStatus?.running || false;
+                const regimeType = regime?.regime || "unknown";
+                const regimeConf = (regime?.confidence || 0) * 100;
+                const regimeDesc = regime?.description || "";
+                const sinais = signals?.signals || [];
+                const maxContracts = getMaxContracts();
+                const riskAmount = getRiskAmount();
+
+                const html = `
+                          <div class="space-y-6">
+                              <!-- Configuração de Margem Card -->
+                              <div class="bg-white rounded-lg shadow p-6">
+                                  <h2 class="text-2xl font-bold mb-4">💰 Configuração de Capital e Margem</h2>
+                                  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                      <div class="p-3 border rounded bg-blue-50">
+                                          <p class="text-sm text-gray-600">Capital Disponível</p>
+                                          <p class="text-xl font-bold text-blue-600">R$ ${marginConfig.capital.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>
+                                      </div>
+                                      <div class="p-3 border rounded bg-yellow-50">
+                                          <p class="text-sm text-gray-600">Margem por Contrato (WIN)</p>
+                                          <p class="text-xl font-bold text-yellow-600">R$ ${marginConfig.margin_per_contract.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>
+                                      </div>
+                                      <div class="p-3 border rounded bg-green-50">
+                                          <p class="text-sm text-gray-600">Máximo de Contratos</p>
+                                          <p class="text-xl font-bold text-green-600">${maxContracts}</p>
+                                      </div>
+                                  </div>
+                                  <div class="mt-4 p-3 bg-gray-50 rounded">
+                                      <p class="text-sm"><strong>💰 Risco por Trade:</strong> ${(marginConfig.max_risk_percent * 100).toFixed(1)}% do capital = R$ ${riskAmount.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>
+                                      <p class="text-xs text-gray-500 mt-1">Clique no ícone de moeda 💰 no cabeçalho para ajustar estes valores</p>
+                                  </div>
+                              </div>
+
+                              <!-- Status Card -->
+                              <div class="bg-white rounded-lg shadow p-6">
+                                  <h2 class="text-2xl font-bold mb-4">🤖 Status da NITA</h2>
+                                  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                      <div class="p-4 border rounded-lg text-center">
+                                          <p class="text-gray-500">Modo Operacional</p>
+                                          <p class="text-2xl font-bold ${modo === "automated" ? "text-green-600" : "text-blue-600"}">
+                                              ${modo === "automated" ? "⚡ AUTOMÁTICO" : "🔍 ANALISTA"}
+                                          </p>
+                                      </div>
+                                      <div class="p-4 border rounded-lg text-center">
+                                          <p class="text-gray-500">Status</p>
+                                          <p class="text-2xl font-bold ${rodando ? "text-green-600" : "text-red-600"}">
+                                              ${rodando ? "🟢 ATIVO" : "🔴 PARADO"}
+                                          </p>
+                                      </div>
+                                      <div class="p-4 border rounded-lg text-center">
+                                          <p class="text-gray-500">Sinais Ativos</p>
+                                          <p class="text-2xl font-bold">${sinais.length}</p>
+                                      </div>
+                                  </div>
+
+                                  <div class="mt-6 flex gap-4">
+                                      <button onclick="window.setNitaMode('analyst')" class="flex-1 bg-blue-600 text-white py-2 rounded hover:bg-blue-700">
+                                          🔍 Modo Analista
+                                      </button>
+                                      <button onclick="window.setNitaMode('automated')" class="flex-1 bg-green-600 text-white py-2 rounded hover:bg-green-700">
+                                          ⚡ Modo Automático
+                                      </button>
+                                      <button onclick="window.startNita()" class="flex-1 bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700">
+                                          ▶️ Iniciar
+                                      </button>
+                                      <button onclick="window.stopNita()" class="flex-1 bg-red-600 text-white py-2 rounded hover:bg-red-700">
+                                          ⏹️ Parar
+                                      </button>
+                                  </div>
+                              </div>
+
+                              <!-- Regime de Mercado -->
+                              <div class="bg-white rounded-lg shadow p-6">
+                                  <h2 class="text-2xl font-bold mb-4">🌊 Regime de Mercado</h2>
+                                  <div class="p-4 rounded-lg ${regimeType === "trend_up" ? "signal-buy" : regimeType === "trend_down" ? "signal-sell" : "signal-neutral"} text-white">
+                                      <p class="text-lg font-semibold">${regimeType.toUpperCase()}</p>
+                                      <p class="text-sm">Confiança: ${regimeConf.toFixed(1)}%</p>
+                                      <p class="text-sm mt-2">${regimeDesc}</p>
+                                  </div>
+                              </div>
+
+                              <!-- Sinais Atuais -->
+                              <div class="bg-white rounded-lg shadow p-6">
+                                  <h2 class="text-2xl font-bold mb-4">📊 Sinais Atuais</h2>
+                                  ${sinais.length === 0 ? '<p class="text-gray-500">Nenhum sinal ativo no momento.</p>' : ""}
+                                  <div class="space-y-3">
+                                      ${sinais
+                                        .map(
+                                          (s) => `
+                                          <div class="p-4 rounded-lg ${s.direction === "buy" ? "signal-buy" : "signal-sell"} text-white">
+                                              <div class="flex justify-between items-center">
+                                                  <div>
+                                                      <p class="font-bold text-lg">${s.type?.toUpperCase() || "SINAL"}</p>
+                                                      <p class="text-sm">${s.direction?.toUpperCase() || "NEUTRO"}</p>
+                                                  </div>
+                                                  <div class="text-right">
+                                                      <p class="text-2xl font-bold">${((s.confidence || 0) * 100).toFixed(0)}%</p>
+                                                      <p class="text-xs">confiança</p>
+                                                  </div>
+                                              </div>
+                                              <p class="text-sm mt-2">${s.reason || ""}</p>
+                                              <p class="text-xs mt-1 opacity-75">💰 Risco sugerido: R$ ${riskAmount.toFixed(0)}</p>
+                                          </div>
+                                      `,
+                                        )
+                                        .join("")}
+                                  </div>
+                              </div>
+
+                              <!-- Status de Risco -->
+                              <div class="bg-white rounded-lg shadow p-6">
+                                  <h2 class="text-2xl font-bold mb-4">🛡️ Status de Risco</h2>
+                                  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                      <div class="p-3 border rounded">
+                                          <p class="text-gray-500">Capital</p>
+                                          <p class="text-xl font-bold">R$ ${(risk?.capital || marginConfig.capital).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>
+                                      </div>
+                                      <div class="p-3 border rounded">
+                                          <p class="text-gray-500">Perda Diária</p>
+                                          <p class="text-xl font-bold ${(risk?.daily_loss_percentage || 0) > 0.02 ? "text-red-600" : "text-green-600"}">
+                                              ${((risk?.daily_loss_percentage || 0) * 100).toFixed(1)}%
+                                          </p>
+                                      </div>
+                                      <div class="p-3 border rounded">
+                                          <p class="text-gray-500">Perdas Consecutivas</p>
+                                          <p class="text-xl font-bold">${risk?.consecutive_losses || 0}</p>
+                                      </div>
+                                  </div>
+                              </div>
+
+                                  <!-- Flash Cards de Alertas (pontos de entrada/saída/previsões) -->
+                                  <div id="nitaFlashCards" class="mb-6">
+                                      <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                                          <i class="fas fa-bell text-amber-500"></i> Alertas de Mercado
+                                          <span id="flashCardCount" class="ml-auto text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full hidden">0</span>
+                                      </h3>
+                                      <div id="flashCardsContainer" class="space-y-3">
+                                          <!-- Flash cards serão inseridos aqui dinamicamente -->
+                                      </div>
+                                  </div>
+
+                                  <!-- Chat e Comandos -->
+                                  <div class="bg-white rounded-lg shadow p-6">
+                                      <h2 class="text-2xl font-bold mb-4">💬 Interação com NITA</h2>
+
+                                  <!-- Cálculos do Dia -->
+                                  <div id="calculosDoDia" class="mb-6">
+                                      <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                                          <i class="fas fa-calculator text-indigo-600"></i> Cálculos do Dia
+                                      </h3>
+                                      <div id="calculosLoading" class="text-sm text-gray-500"><i class="fas fa-spinner fa-spin mr-1"></i> Calculando níveis...</div>
+                                      <div id="calculosContent" class="hidden">
+                                          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                              <!-- Índice -->
+                                              <div class="p-4 border rounded bg-gray-50">
+                                                  <h4 class="font-bold text-sm text-gray-700 mb-2">📈 Índice (WIN)</h4>
+                                                  <div id="calcIndice" class="space-y-1 text-sm"></div>
+                                              </div>
+                                              <!-- Dólar -->
+                                              <div class="p-4 border rounded bg-gray-50">
+                                                  <h4 class="font-bold text-sm text-gray-700 mb-2">💵 Dólar (WDO)</h4>
+                                                  <div id="calcDolar" class="space-y-1 text-sm"></div>
+                                              </div>
+                                          </div>
+                                      </div>
+                                      <div id="calculosError" class="hidden text-sm text-red-500 mt-2"></div>
+                                  </div>
+
+                                  <!-- Campo de Texto -->
+                                  <div class="mb-6">
+                                      <label class="block text-sm font-medium text-gray-700 mb-2">Mensagem de Texto</label>
+                                      <div class="flex gap-2 items-start">
+                                          <textarea id="nitaTextInput" placeholder="Pergunte algo sobre o mercado..."
+                                              rows="3"
+                                              class="flex-1 p-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none resize-y overflow-y-auto whitespace-pre-wrap break-words"
+                                              style="max-height: 500px; min-height: 48px;"></textarea>
+                                          <div class="flex flex-col gap-2">
+                                              <button id="sendNitaTextBtn" class="bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 mt-0 self-start" title="Enviar mensagem (Enter)">
+                                                  <i class="fas fa-paper-plane"></i>
+                                              </button>
+                                              <button id="uploadPdfBtn" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 text-sm" title="Enviar PDF para análise">
+                                                  <i class="fas fa-file-pdf"></i>
+                                              </button>
+                                              <button id="shareScreenBtn" class="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 text-sm" title="Compartilhar tela para análise">
+                                                  <i class="fas fa-desktop"></i>
+                                              </button>
+                                              <button id="analyzeSitesBtn" class="bg-teal-600 text-white px-4 py-2 rounded-lg hover:bg-teal-700 text-sm" title="NITA lê sites automaticamente">
+                                                  <i class="fas fa-globe"></i>
+                                              </button>
+                                          </div>
+                                          <input type="file" id="pdfFileInput" accept=".pdf,application/pdf" class="hidden" />
+                                      </div>
+                                  </div>
+
+                                  <hr class="my-4">
+
+                                  <!-- Comandos de Voz -->
+                                  <div>
+                                      <label class="block text-sm font-medium text-gray-700 mb-2">Controles de Voz</label>
+                                      <div class="flex gap-3 items-center mb-3">
+                                          <button id="voiceToggleBtn" class="px-4 py-2 rounded-lg text-sm font-medium border-2 border-purple-500 text-purple-500 hover:bg-purple-50 flex items-center gap-2">
+                                              <i class="fas fa-volume-mute" id="voiceToggleIcon"></i>
+                                              <span id="voiceToggleText">Voz: OFF</span>
+                                          </button>
+                                          <button id="micToggleBtn" class="px-4 py-2 rounded-lg text-sm font-medium border-2 border-gray-300 text-gray-400 flex items-center gap-2">
+                                              <i class="fas fa-microphone-slash" id="micToggleIcon"></i>
+                                              <span id="micToggleText">Mic: OFF</span>
+                                          </button>
+                                          <button id="stopSpeakingBtn" class="px-4 py-2 rounded-lg text-sm font-medium border-2 border-red-300 text-red-400 flex items-center gap-2 hidden">
+                                              <i class="fas fa-stop"></i>
+                                              <span>Parar Áudio</span>
+                                          </button>
+                                      </div>
+                                      <div class="flex gap-4">
+                                          <button id="voiceCommandBtn" class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 flex items-center gap-2 hidden">
+                                              <i class="fas fa-microphone" id="micIcon"></i>
+                                              <span id="voiceBtnText">Falar Comando</span>
+                                          </button>
+                                          <div id="voiceStatus" class="text-gray-500 self-center">Voz desativada. Ative o modo voz para ouvir as respostas.</div>
+                                      </div>
+                                  </div>
+
+                                  <div id="voiceResponse" class="mt-4 p-4 bg-gray-100 border-l-4 border-indigo-500 rounded-lg hidden"></div>
+                              </div>
+                          </div>
+                      `;
+
+                document.getElementById("mainContent").innerHTML = html;
+
+                // Event Listeners
+                const self = this;
+
+                document
+                  .getElementById("sendNitaTextBtn")
+                  ?.addEventListener("click", () => {
+                    const text = document.getElementById("nitaTextInput").value;
+                    if (text) self.askNita(text);
+                  });
+
+                document
+                  .getElementById("uploadPdfBtn")
+                  ?.addEventListener("click", () => {
+                    document.getElementById("pdfFileInput").click();
+                  });
+
+                document
+                  .getElementById("pdfFileInput")
+                  ?.addEventListener("change", async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    if (file.size > 50 * 1024 * 1024) {
+                      const responseDiv = document.getElementById("voiceResponse");
+                      responseDiv.classList.remove("hidden");
+                      responseDiv.innerHTML =
+                        '<span class="text-red-500">Arquivo muito grande. Máximo: 50 MB.</span>';
+                      e.target.value = "";
+                      return;
+                    }
+                    await self.uploadPdf(file);
+                    e.target.value = "";
+                  });
+
+                document
+                  .getElementById("shareScreenBtn")
+                  ?.addEventListener("click", async () => {
+                    await self.shareScreen();
+                  });
+
+                document
+                  .getElementById("analyzeSitesBtn")
+                  ?.addEventListener("click", async () => {
+                    await self.analyzeAllSites();
+                  });
+
+                document
+                  .getElementById("pdfFileInput")
+                  ?.addEventListener("change", async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    if (file.size > 50 * 1024 * 1024) {
+                      const responseDiv = document.getElementById("voiceResponse");
+                      responseDiv.classList.remove("hidden");
+                      responseDiv.innerHTML =
+                        '<span class="text-red-500">Arquivo muito grande. Máximo: 50 MB.</span>';
+                      e.target.value = "";
+                      return;
+                    }
+                    await self.uploadPdf(file);
+                    e.target.value = "";
+                  });
+
+                document
+                  .getElementById("nitaTextInput")
+                  ?.addEventListener("keydown", (e) => {
+                    // Enter alone sends (Shift+Enter for new line)
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      const text = e.target.value.trim();
+                      if (text) {
+                        self.askNita(text);
+                        e.target.value = "";
+                      }
+                    }
+                  });
+
+                document
+                  .getElementById("voiceCommandBtn")
+                  ?.addEventListener("click", () => {
+                    self.startVoiceRecognition();
+                  });
+
+                document
+                  .getElementById("voiceToggleBtn")
+                  ?.addEventListener("click", () => {
+                    self.toggleVoiceMode();
+                  });
+
+                document
+                  .getElementById("micToggleBtn")
+                  ?.addEventListener("click", () => {
+                    self.toggleMic();
+                  });
+
+                document
+                  .getElementById("stopSpeakingBtn")
+                  ?.addEventListener("click", () => {
+                    self.stopSpeaking();
+                    document
+                      .getElementById("stopSpeakingBtn")
+                      .classList.add("hidden");
+                    document.getElementById("voiceStatus").textContent =
+                      "Áudio interrompido.";
+                  });
+
+                self.loadCalculosDoDia();
+
+                // Gera flash cards automáticos com dados REAIS ao carregar a aba NITA
+                self.generateMarketAlertCards();
+              },
+
+              async loadNitaVision() {
+                const content = document.getElementById("mainContent");
+                const html = `
+                  <div class="space-y-6">
+                    <!-- Status do Módulo Vision -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                      <h2 class="text-2xl font-bold mb-4">👁️ NITA Vision — Status</h2>
+                      <div id="visionStatus" class="text-gray-500">
+                        <i class="fas fa-spinner fa-spin mr-2"></i> Verificando status...
+                      </div>
+                    </div>
+
+                    <!-- Botões de Ação -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                      <h2 class="text-2xl font-bold mb-4">🚀 Ações</h2>
+                      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <button onclick="window.visionAnalyze()" class="bg-indigo-600 text-white py-3 px-4 rounded-lg hover:bg-indigo-700 font-medium">
+                          <i class="fas fa-search mr-2"></i>Análise Completa
+                        </button>
+                        <button onclick="window.visionQuickScan()" class="bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 font-medium">
+                          <i class="fas fa-bolt mr-2"></i>Scan Rápido
+                        </button>
+                        <button onclick="window.visionExecute()" class="bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 font-medium">
+                          <i class="fas fa-play mr-2"></i>Executar Trade
+                        </button>
+                        <button onclick="window.visionParecer()" class="bg-purple-600 text-white py-3 px-4 rounded-lg hover:bg-purple-700 font-medium">
+                          <i class="fas fa-file-alt mr-2"></i>Ver Parecer
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Fontes de Dados -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                      <h2 class="text-2xl font-bold mb-4">📡 Fontes de Dados Visuais</h2>
+                      <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <button onclick="window.visionSource('investing_calendar')" class="p-3 border rounded-lg hover:bg-indigo-50 text-left">
+                          <i class="fas fa-calendar-alt text-indigo-600 mr-2"></i>Calendário Econômico
+                        </button>
+                        <button onclick="window.visionSource('financial_news')" class="p-3 border rounded-lg hover:bg-indigo-50 text-left">
+                          <i class="fas fa-newspaper text-indigo-600 mr-2"></i>Notícias
+                        </button>
+                        <button onclick="window.visionSource('cnbc_premarkets')" class="p-3 border rounded-lg hover:bg-indigo-50 text-left">
+                          <i class="fas fa-chart-bar text-indigo-600 mr-2"></i>CNBC Pre-Markets
+                        </button>
+                        <button onclick="window.visionSource('google_finance')" class="p-3 border rounded-lg hover:bg-indigo-50 text-left">
+                          <i class="fab fa-google text-indigo-600 mr-2"></i>Google Finance
+                        </button>
+                        <button onclick="window.visionSource('b3_indicadores')" class="p-3 border rounded-lg hover:bg-indigo-50 text-left">
+                          <i class="fas fa-university text-indigo-600 mr-2"></i>B3 Indicadores
+                        </button>
+                        <button onclick="window.visionSource('tradingview_usdbrl')" class="p-3 border rounded-lg hover:bg-indigo-50 text-left">
+                          <i class="fas fa-dollar-sign text-indigo-600 mr-2"></i>TradingView USD/BRL
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Parecer -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                      <h2 class="text-2xl font-bold mb-4">📝 Parecer Analítico</h2>
+                      <div id="visionParecer" class="text-gray-500">
+                        Clique em "Análise Completa" ou "Ver Parecer" para gerar.
+                      </div>
+                    </div>
+
+                    <!-- Decisão de Trade -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                      <h2 class="text-2xl font-bold mb-4">⚡ Decisão de Trade</h2>
+                      <div id="visionDecision" class="text-gray-500">
+                        Nenhuma decisão registrada ainda.
+                      </div>
+                    </div>
+
+                    <!-- Aprendizado -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                      <h2 class="text-2xl font-bold mb-4">📚 Aprendizado</h2>
+                      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <button onclick="window.visionLearningReport()" class="p-4 border rounded-lg hover:bg-indigo-50 text-left">
+                          <i class="fas fa-chart-line text-indigo-600 mr-2"></i>Relatório de Acurácia
+                        </button>
+                        <button onclick="window.visionRecentOps()" class="p-4 border rounded-lg hover:bg-indigo-50 text-left">
+                          <i class="fas fa-history text-indigo-600 mr-2"></i>Operações Recentes
+                        </button>
+                      </div>
+                      <div id="visionLearning" class="mt-4"></div>
+                    </div>
+
+                    <!-- Resultado de Fonte -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                      <h2 class="text-2xl font-bold mb-4">📊 Dados da Fonte</h2>
+                      <div id="visionSourceData" class="text-gray-500">
+                        Selecione uma fonte acima para visualizar.
+                      </div>
+                    </div>
+                  </div>
+                `;
+                content.innerHTML = html;
+                this.loadVisionStatus();
+              },
+
+              async loadVisionStatus() {
+                try {
+                  const res = await fetch(`${API_BASE}/vision/status`);
+                  const data = await res.json();
+                  const el = document.getElementById("visionStatus");
+                  if (data.status === "ready") {
+                    el.innerHTML = `
+                      <div class="flex items-center gap-3 p-3 bg-green-50 rounded-lg">
+                        <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                        <div>
+                          <p class="font-semibold text-green-800">Módulo Vision Ativo</p>
+                          <p class="text-sm text-green-600">API Key configurada — ${data.capabilities?.length || 0} capacidades disponíveis</p>
+                        </div>
+                      </div>
+                    `;
+                  } else {
+                    el.innerHTML = `
+                      <div class="flex items-center gap-3 p-3 bg-yellow-50 rounded-lg">
+                        <i class="fas fa-exclamation-triangle text-yellow-600 text-xl"></i>
+                        <div>
+                          <p class="font-semibold text-yellow-800">API Key não configurada</p>
+                          <p class="text-sm text-yellow-600">Adicione MOONDREAM_API_KEY no .env</p>
+                        </div>
+                      </div>
+                    `;
+                  }
+                } catch (e) {
+                  document.getElementById("visionStatus").innerHTML =
+                    `<div class="text-red-500">Erro: ${e.message}</div>`;
+                }
+              },
+
+              async loadCalculosDoDia() {
+                const loading = document.getElementById("calculosLoading");
+                const content = document.getElementById("calculosContent");
+                const error = document.getElementById("calculosError");
+                const indiceDiv = document.getElementById("calcIndice");
+                const dolarDiv = document.getElementById("calcDolar");
+
+                try {
+                  const res = await fetch(`${API_BASE}/calculos/auto`);
+                  if (!res.ok) throw new Error("Falha ao buscar cálculos");
+                  const data = await res.json();
+
+                  if (data.erro) throw new Error(data.erro);
+
+                  if (loading) loading.classList.add("hidden");
+                  if (content) content.classList.remove("hidden");
+
+                  const idx = data.indice || {};
+                  const dol = data.dolar || {};
+                  const entrada = data.dados_entrada || {};
+
+                  if (indiceDiv) {
+                    let html = "";
+                    const add = (label, val, cls) => {
+                      html +=
+                        '<div class="flex justify-between"><span class="text-gray-500">' +
+                        label +
+                        '</span><span class="font-mono font-bold ' +
+                        (cls || "") +
+                        '">' +
+                        val +
+                        "</span></div>";
+                    };
+                    add(
+                      "IBOV fech:",
+                      entrada.ibovespa_fech
+                        ? entrada.ibovespa_fech.toLocaleString("pt-BR")
+                        : "-",
+                      "text-gray-700",
+                    );
+                    add(
+                      "IBOV var%:",
+                      entrada.ibov_var_pct
+                        ? entrada.ibov_var_pct.toFixed(2) + "%"
+                        : "-",
+                      entrada.ibov_var_pct >= 0 ? "text-green-600" : "text-red-600",
+                    );
+                    add(
+                      "VIX:",
+                      entrada.vix ? entrada.vix.toFixed(2) : "-",
+                      "text-gray-700",
+                    );
+                    add(
+                      "Abertura:",
+                      idx.abertura ? idx.abertura.toLocaleString("pt-BR") : "-",
+                      "text-indigo-700",
+                    );
+                    add(
+                      "Var pontos:",
+                      idx.var_pontos ? idx.var_pontos.toFixed(2) : "-",
+                      "text-gray-700",
+                    );
+                    add(
+                      "Vol diária:",
+                      idx.daily_vol_pct ? idx.daily_vol_pct.toFixed(4) + "%" : "-",
+                      "text-gray-700",
+                    );
+                    html += '<div class="border-t my-1"></div>';
+                    add(
+                      "Mínima:",
+                      idx.min_dia ? idx.min_dia.toLocaleString("pt-BR") : "-",
+                      "text-red-600",
+                    );
+                    add(
+                      "Máxima:",
+                      idx.max_dia ? idx.max_dia.toLocaleString("pt-BR") : "-",
+                      "text-green-600",
+                    );
+                    html += '<div class="border-t my-1"></div>';
+                    add(
+                      "Mín over:",
+                      idx.min_over ? idx.min_over.toLocaleString("pt-BR") : "-",
+                      "text-red-700",
+                    );
+                    add(
+                      "Máx over:",
+                      idx.max_over ? idx.max_over.toLocaleString("pt-BR") : "-",
+                      "text-green-700",
+                    );
+                    indiceDiv.innerHTML = html;
+                  }
+
+                  if (dolarDiv) {
+                    let html = "";
+                    const add = (label, val, cls) => {
+                      html +=
+                        '<div class="flex justify-between"><span class="text-gray-500">' +
+                        label +
+                        '</span><span class="font-mono font-bold ' +
+                        (cls || "") +
+                        '">' +
+                        val +
+                        "</span></div>";
+                    };
+                    add(
+                      "DXY:",
+                      entrada.dxy ? entrada.dxy.toFixed(2) : "-",
+                      "text-gray-700",
+                    );
+                    add(
+                      "USD/BRL:",
+                      entrada.usdbrl ? "R$ " + entrada.usdbrl.toFixed(4) : "-",
+                      "text-gray-700",
+                    );
+                    add(
+                      "Mini Dolar:",
+                      entrada.mini_dolar_fech
+                        ? entrada.mini_dolar_fech.toFixed(2)
+                        : "-",
+                      "text-gray-700",
+                    );
+                    add(
+                      "SELIC:",
+                      entrada.selic_anual
+                        ? entrada.selic_anual.toFixed(2) + "% a.a."
+                        : "-",
+                      "text-gray-700",
+                    );
+                    add(
+                      "S&P500:",
+                      entrada.sp500_tendencia || "-",
+                      entrada.sp500_tendencia === "alta"
+                        ? "text-green-600"
+                        : entrada.sp500_tendencia === "baixa"
+                          ? "text-red-600"
+                          : "text-gray-700",
+                    );
+                    if (dol.aviso) {
+                      html += '<div class="border-t my-1"></div>';
+                      html +=
+                        '<div class="text-xs text-yellow-600">' +
+                        dol.aviso +
+                        "</div>";
+                    }
+                    if (dol.abertura_estimada) {
+                      add(
+                        "Abertura est.:",
+                        dol.abertura_estimada.toFixed(2),
+                        "text-indigo-700",
+                      );
+                    }
+                    dolarDiv.innerHTML = html;
+                  }
+                } catch (e) {
+                  if (loading) loading.classList.add("hidden");
+                  if (error) {
+                    error.classList.remove("hidden");
+                    error.textContent = "Erro: " + e.message;
+                  }
+                }
+              },
+
+              async askNita(text) {
+                const responseDiv = document.getElementById("voiceResponse");
+                const statusDiv = document.getElementById("voiceStatus");
+
+                responseDiv.classList.remove("hidden");
+                responseDiv.innerHTML =
+                  '<i class="fas fa-spinner fa-spin mr-2"></i>NITA está processando...';
+                if (statusDiv) statusDiv.textContent = "Enviando comando...";
+
+                try {
+                  const res = await fetch(`${API_BASE}/nita/perguntar`, {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      Authorization: `Bearer ${authToken}`,
+                    },
+                    body: JSON.stringify({ pergunta: text }),
+                  });
+
+                  const data = await res.json();
+                  responseDiv.innerHTML = `<strong>NITA:</strong> ${data.resposta || "Sem resposta."}`;
+                  if (statusDiv) statusDiv.textContent = "Aguardando novo comando...";
+
+                  const input = document.getElementById("nitaTextInput");
+                  if (input) input.value = "";
+
+                  // Cria flash card com a resposta da NITA (apenas se tiver dados reais)
+                  if (data.resposta && data.resposta !== "Sem resposta.") {
+                    this.createFlashCardFromResponse(data.resposta, text);
+                  }
+
+                  if (this.voiceModeEnabled && data.resposta) {
+                    this.speakResponse(data.resposta);
+                    const stopBtn = document.getElementById("stopSpeakingBtn");
+                    if (stopBtn) stopBtn.classList.remove("hidden");
+                  }
+                } catch (e) {
+                  responseDiv.innerHTML = `<span class="text-red-500">Erro ao falar com NITA: ${e.message}</span>`;
+                }
+              },
+
+              async uploadPdf(file) {
+                const responseDiv = document.getElementById("voiceResponse");
+                const statusDiv = document.getElementById("voiceStatus");
+
+                responseDiv.classList.remove("hidden");
+                responseDiv.innerHTML =
+                  '<i class="fas fa-spinner fa-spin mr-2"></i>Processando PDF...';
+                if (statusDiv) statusDiv.textContent = "Enviando PDF para análise...";
+
+                try {
+                  const formData = new FormData();
+                  formData.append("file", file);
+
+                  const res = await fetch(`${API_BASE}/knowledge/pdf/analyze`, {
+                    method: "POST",
+                    headers: {
+                      Authorization: `Bearer ${authToken}`,
+                    },
+                    body: formData,
+                  });
+
+                  const data = await res.json();
+
+                  if (data.resposta) {
+                    responseDiv.innerHTML = `<strong>NITA:</strong> ${data.resposta}`;
+                    if (statusDiv)
+                      statusDiv.textContent = "PDF analisado com sucesso!";
+                    this.createFlashCardFromResponse(
+                      data.resposta,
+                      `Análise do PDF: ${file.name}`,
+                    );
+                    if (this.voiceModeEnabled && data.resposta) {
+                      this.speakResponse(data.resposta);
+                      const stopBtn = document.getElementById("stopSpeakingBtn");
+                      if (stopBtn) stopBtn.classList.remove("hidden");
+                    }
+                  } else {
+                    responseDiv.innerHTML = `<span class="text-red-500">Erro: ${data.error || "Falha ao processar PDF"}</span>`;
+                  }
+                } catch (e) {
+                  responseDiv.innerHTML = `<span class="text-red-500">Erro ao enviar PDF: ${e.message}</span>`;
+                }
+              },
+
+              async shareScreen() {
+                const responseDiv = document.getElementById("voiceResponse");
+                const statusDiv = document.getElementById("voiceStatus");
+
+                if (
+                  !navigator.mediaDevices ||
+                  !navigator.mediaDevices.getDisplayMedia
+                ) {
+                  responseDiv.classList.remove("hidden");
+                  responseDiv.innerHTML =
+                    '<span class="text-red-500">Compartilhamento de tela não suportado neste navegador.</span>';
+                  return;
+                }
+
+                try {
+                  responseDiv.classList.remove("hidden");
+                  responseDiv.innerHTML =
+                    '<i class="fas fa-spinner fa-spin mr-2"></i>Selecione a tela ou janela para compartilhar...';
+                  if (statusDiv)
+                    statusDiv.textContent = "Aguardando seleção de tela...";
+
+                  const stream = await navigator.mediaDevices.getDisplayMedia({
+                    video: { cursor: "always" },
+                    audio: false,
+                  });
+
+                  const track = stream.getVideoTracks()[0];
+                  const imageCapture = new ImageCapture(track);
+                  const bitmap = await imageCapture.grabFrame();
+
+                  const canvas = document.createElement("canvas");
+                  canvas.width = bitmap.width;
+                  canvas.height = bitmap.height;
+                  const ctx = canvas.getContext("2d");
+                  ctx.drawImage(bitmap, 0, 0);
+
+                  const imageData = canvas.toDataURL("image/png");
+
+                  track.stop();
+                  stream.getTracks().forEach((t) => t.stop());
+
+                  responseDiv.innerHTML =
+                    '<i class="fas fa-spinner fa-spin mr-2"></i>NITA está analisando a tela...';
+                  if (statusDiv)
+                    statusDiv.textContent = "Enviando screenshot para análise...";
+
+                  const textInput = document.getElementById("nitaTextInput");
+                  const question = textInput?.value?.trim() || "";
+
+                  const res = await fetch(`${API_BASE}/screen/analyze`, {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      Authorization: `Bearer ${authToken}`,
+                    },
+                    body: JSON.stringify({
+                      image: imageData,
+                      question:
+                        question ||
+                        "Analise esta tela financeira de forma completa. Identifique: 1) O que está sendo mostrado 2) Dados numéricos relevantes 3) Tendências visíveis 4) Recomendação para operação 5) Nível de confiança.",
+                      analysis_type: "auto",
+                      symbol: "WIN",
+                      monitor_id: "shared",
+                    }),
+                  });
+
+                  const data = await res.json();
+
+                  if (data.success && data.analysis) {
+                    responseDiv.innerHTML = `<strong>Análise da Tela:</strong><br>${data.analysis.replace(/\n/g, "<br>")}`;
+                    if (statusDiv)
+                      statusDiv.textContent = "Tela analisada com sucesso!";
+                    this.createFlashCardFromResponse(
+                      data.analysis,
+                      "Análise de tela compartilhada",
+                    );
+                    if (this.voiceModeEnabled && data.analysis) {
+                      this.speakResponse(data.analysis);
+                      const stopBtn = document.getElementById("stopSpeakingBtn");
+                      if (stopBtn) stopBtn.classList.remove("hidden");
+                    }
+                  } else {
+                    responseDiv.innerHTML = `<span class="text-red-500">Erro: ${data.detail || "Falha ao analisar tela"}</span>`;
+                  }
+                } catch (e) {
+                  if (e.name === "NotAllowedError") {
+                    responseDiv.classList.remove("hidden");
+                    responseDiv.innerHTML =
+                      '<span class="text-red-500">Compartilhamento de tela cancelado pelo usuário.</span>';
+                  } else {
+                    responseDiv.classList.remove("hidden");
+                    responseDiv.innerHTML = `<span class="text-red-500">Erro ao compartilhar tela: ${e.message}</span>`;
+                  }
+                }
+              },
+
+              async analyzeAllSites() {
+                const responseDiv = document.getElementById("voiceResponse");
+                const statusDiv = document.getElementById("voiceStatus");
+
+                responseDiv.classList.remove("hidden");
+                responseDiv.innerHTML =
+                  '<i class="fas fa-spinner fa-spin mr-2"></i>NITA está lendo todos os sites financeiros...';
+                if (statusDiv)
+                  statusDiv.textContent = "Iniciando leitura de fontes...";
+
+                try {
+                  const res = await fetch(`${API_BASE}/vision/sources/all`, {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      Authorization: `Bearer ${authToken}`,
+                    },
+                  });
+
+                  const data = await res.json();
+
+                  if (data.bias && data.bias.bias_sources) {
+                    const sources = data.bias.bias_sources;
+                    let summary =
+                      "<strong>Leitura Completa dos Sites:</strong><br><br>";
+
+                    const sourceNames = {
+                      investing_calendar: "Calendário Econômico (Investing.com)",
+                      tradingeconomics_calendar: "Calendário (TradingEconomics)",
+                      portfolio: "Portfólio (Investing.com)",
+                      financial_news: "Notícias (FinancialJuice)",
+                      cnbc_premarkets: "Pré-Mercado (CNBC)",
+                      google_finance: "Google Finance",
+                    };
+
+                    for (const [key, value] of Object.entries(sources)) {
+                      const name = sourceNames[key] || key;
+                      if (value.error) {
+                        summary += `<strong>${name}:</strong> <span class="text-red-500">${value.error}</span><br><br>`;
+                      } else {
+                        const content =
+                          value.events ||
+                          value.positions ||
+                          value.headlines ||
+                          value.market_data ||
+                          JSON.stringify(value).substring(0, 300);
+                        summary += `<strong>${name}:</strong><br>${content.replace(/\n/g, "<br>")}<br><br>`;
+                      }
+                    }
+
+                    responseDiv.innerHTML = summary;
+                    if (statusDiv)
+                      statusDiv.textContent = "Todas as fontes lidas com sucesso!";
+                  } else {
+                    responseDiv.innerHTML = `<span class="text-red-500">Erro: ${data.detail || "Falha ao ler sites"}</span>`;
+                  }
+                } catch (e) {
+                  responseDiv.innerHTML = `<span class="text-red-500">Erro ao ler sites: ${e.message}</span>`;
+                }
+              },
+
+              // ── Flash Cards System ──
+              _flashCards: [],
+
+              createFlashCardFromResponse(response, pergunta) {
+                // Analisa a resposta para determinar o tipo de card
+                const lower = response.toLowerCase();
+                let tipo = "prediction";
+                let titulo = "Previsão de Mercado";
+                let icone = "fa-chart-line";
+
+                if (
+                  lower.includes("entrada") &&
+                  (lower.includes("compra") ||
+                    lower.includes("long") ||
+                    lower.includes("bullish"))
+                ) {
+                  tipo = "entry-long";
+                  titulo = "Ponto de Entrada - COMPRA";
+                  icone = "fa-arrow-trend-up";
+                } else if (
+                  lower.includes("entrada") &&
+                  (lower.includes("venda") ||
+                    lower.includes("short") ||
+                    lower.includes("bearish"))
+                ) {
+                  tipo = "entry-short";
+                  titulo = "Ponto de Entrada - VENDA";
+                  icone = "fa-arrow-trend-down";
+                } else if (
+                  lower.includes("saida") ||
+                  lower.includes("alvo") ||
+                  lower.includes("take profit")
+                ) {
+                  tipo = "alert";
+                  titulo = "Ponto de Saída / Alvo";
+                  icone = "fa-flag-checkered";
+                } else if (lower.includes("stop")) {
+                  tipo = "alert";
+                  titulo = "Stop Loss Recomendado";
+                  icone = "fa-shield-halved";
+                }
+
+                // Extrai dados numéricos da resposta para validar que são dados reais
+                const numeros = response.match(/\d+[,.]?\d*/g);
+                if (!numeros || numeros.length < 2) {
+                  // Poucos dados numéricos — pode ser resposta genérica, não cria card
+                  return;
+                }
+
+                const card = {
+                  id: Date.now(),
+                  tipo,
+                  titulo,
+                  icone,
+                  conteudo: response,
+                  pergunta,
+                  timestamp: new Date().toLocaleString("pt-BR"),
+                };
+
+                this._flashCards.unshift(card);
+                this.renderFlashCards();
+              },
+
+              addFlashCard(tipo, titulo, conteudo) {
+                const card = {
+                  id: Date.now(),
+                  tipo,
+                  titulo,
+                  icone:
+                    tipo === "entry-long"
+                      ? "fa-arrow-trend-up"
+                      : tipo === "entry-short"
+                        ? "fa-arrow-trend-down"
+                        : tipo === "alert"
+                          ? "fa-triangle-exclamation"
+                          : "fa-chart-line",
+                  conteudo,
+                  pergunta: "",
+                  timestamp: new Date().toLocaleString("pt-BR"),
+                };
+                this._flashCards.unshift(card);
+                this.renderFlashCards();
+              },
+
+              removeFlashCard(id) {
+                this._flashCards = this._flashCards.filter((c) => c.id !== id);
+                this.renderFlashCards();
+              },
+
+              renderFlashCards() {
+                const container = document.getElementById("flashCardsContainer");
+                const countBadge = document.getElementById("flashCardCount");
+                if (!container) return;
+
+                if (this._flashCards.length === 0) {
+                  container.innerHTML =
+                    '<p class="text-gray-400 text-sm italic">Nenhum alerta no momento. Faça uma pergunta à NITA para gerar alertas.</p>';
+                  if (countBadge) countBadge.classList.add("hidden");
+                  return;
+                }
+
+                if (countBadge) {
+                  countBadge.textContent = this._flashCards.length;
+                  countBadge.classList.remove("hidden");
+                }
+
+                container.innerHTML = this._flashCards
+                  .map(
+                    (card) => `
+                  <div class="flash-card ${card.tipo}" data-id="${card.id}">
+                    <button class="flash-card-close" onclick="removeFlashCard(${card.id})" title="Fechar alerta">
+                      <i class="fas fa-times"></i>
+                    </button>
+                    <div class="flash-card-header">
+                      <i class="fas ${card.icone} flash-card-alert-icon"></i>
+                      ${card.titulo}
+                    </div>
+                    <div class="flash-card-body">${card.conteudo}</div>
+                    <div class="flash-card-timestamp">
+                      <i class="fas fa-clock mr-1"></i>${card.timestamp}
+                    </div>
+                  </div>
+                `,
+                  )
+                  .join("");
+              },
+
+              async generateMarketAlertCards() {
+                // Gera flash cards automáticos baseados em dados REAIS de mercado
+                try {
+                  const res = await fetch(`${API_BASE}/vies/dia`);
+                  if (!res.ok) return;
+                  const vies = await res.json();
+
+                  if (!vies || !vies.direcao) return;
+
+                  // Só gera cards se tiver dados reais (score e força calculados)
+                  if (vies.score === undefined || vies.forca === undefined) return;
+
+                  const direcaoLabel = {
+                    bullish: "COMPRADOR",
+                    levemente_bullish: "LEVE COMPRADOR",
+                    bearish: "VENDEDOR",
+                    levemente_bearish: "LEVE VENDEDOR",
+                    neutro: "NEUTRO",
+                  };
+
+                  const tipo = vies.direcao.includes("bullish")
+                    ? "entry-long"
+                    : vies.direcao.includes("bearish")
+                      ? "entry-short"
+                      : "alert";
+
+                  const conteudo = `Viés do dia: ${direcaoLabel[vies.direcao] || vies.direcao} (força: ${(vies.forca * 100).toFixed(0)}%). Score: ${vies.score}. ${vies.resumo || ""}`;
+
+                  this.addFlashCard(tipo, "Viés do Dia — Dados Reais", conteudo);
+                } catch (e) {
+                  console.debug("Não foi possível gerar alertas automáticos:", e);
+                }
+              },
+
+              startVoiceRecognition() {
+                const SpeechRecognition =
+                  window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRecognition) {
+                  alert("Seu navegador não suporta reconhecimento de voz.");
+                  return;
+                }
+
+                if (this._recognitionActive) {
+                  this._recognition.stop();
+                  this._recognitionActive = false;
+                  return;
+                }
+
+                this._recognition = new SpeechRecognition();
+                this._recognition.lang = "pt-BR";
+                this._recognition.interimResults = false;
+                this._recognition.maxAlternatives = 1;
+                this._recognition.continuous = false;
+
+                const btn = document.getElementById("voiceCommandBtn");
+                const btnText = document.getElementById("voiceBtnText");
+                const status = document.getElementById("voiceStatus");
+                const micIcon = document.getElementById("micIcon");
+
+                this._recognition.onstart = () => {
+                  this._recognitionActive = true;
+                  btn.classList.replace("bg-purple-600", "bg-red-600");
+                  btnText.textContent = "Parar de Ouvir";
+                  if (status) status.textContent = "NITA está ouvindo seu comando...";
+                  micIcon.classList.remove("fa-microphone");
+                  micIcon.classList.add("fa-microphone-lines", "fa-pulse");
+                };
+
+                this._recognition.onresult = (event) => {
+                  const text = event.results[0][0].transcript;
+                  if (status) status.textContent = `Você disse: "${text}"`;
+                  this.askNita(text);
+                };
+
+                this._recognition.onerror = (event) => {
+                  this._recognitionActive = false;
+                  btn.classList.replace("bg-red-600", "bg-purple-600");
+                  btnText.textContent = "Falar Comando";
+                  micIcon.classList.remove("fa-microphone-lines", "fa-pulse");
+                  micIcon.classList.add("fa-microphone");
+                  if (status)
+                    status.textContent = `Erro no microfone: ${event.error}`;
+                };
+
+                this._recognition.onend = () => {
+                  this._recognitionActive = false;
+                  btn.classList.replace("bg-red-600", "bg-purple-600");
+                  btnText.textContent = "Falar Comando";
+                  micIcon.classList.remove("fa-microphone-lines", "fa-pulse");
+                  micIcon.classList.add("fa-microphone");
+                };
+
+                this._recognition.start();
+              },
+
+              toggleVoiceMode() {
+                this.voiceModeEnabled = !this.voiceModeEnabled;
+                const btn = document.getElementById("voiceToggleBtn");
+                const icon = document.getElementById("voiceToggleIcon");
+                const text = document.getElementById("voiceToggleText");
+                const micBtn = document.getElementById("micToggleBtn");
+                const status = document.getElementById("voiceStatus");
+
+                if (this.voiceModeEnabled) {
+                  btn.classList.remove("border-purple-500", "text-purple-500");
+                  btn.classList.add(
+                    "border-purple-600",
+                    "bg-purple-600",
+                    "text-white",
+                  );
+                  icon.classList.remove("fa-volume-mute");
+                  icon.classList.add("fa-volume-up");
+                  text.textContent = "Voz: ON";
+                  micBtn.classList.remove("border-gray-300", "text-gray-400");
+                  micBtn.classList.add("border-purple-500", "text-purple-500");
+                  if (status)
+                    status.textContent =
+                      "Modo voz ativado. Respostas serão lidas em voz alta.";
+                  window.speechSynthesis?.cancel();
+                } else {
+                  btn.classList.remove(
+                    "border-purple-600",
+                    "bg-purple-600",
+                    "text-white",
+                  );
+                  btn.classList.add("border-purple-500", "text-purple-500");
+                  icon.classList.remove("fa-volume-up");
+                  icon.classList.add("fa-volume-mute");
+                  text.textContent = "Voz: OFF";
+                  micBtn.classList.remove("border-purple-500", "text-purple-500");
+                  micBtn.classList.add("border-gray-300", "text-gray-400");
+                  if (status) status.textContent = "Voz desativada.";
+                  window.speechSynthesis?.cancel();
+                  document.getElementById("stopSpeakingBtn")?.classList.add("hidden");
+                }
+              },
+
+              toggleMic() {
+                this.micEnabled = !this.micEnabled;
+                const btn = document.getElementById("micToggleBtn");
+                const icon = document.getElementById("micToggleIcon");
+                const text = document.getElementById("micToggleText");
+                const voiceBtn = document.getElementById("voiceCommandBtn");
+                const status = document.getElementById("voiceStatus");
+
+                if (this.micEnabled) {
+                  btn.classList.remove("border-gray-300", "text-gray-400");
+                  btn.classList.add(
+                    "border-purple-600",
+                    "bg-purple-600",
+                    "text-white",
+                  );
+                  icon.classList.remove("fa-microphone-slash");
+                  icon.classList.add("fa-microphone");
+                  text.textContent = "Mic: ON";
+                  if (voiceBtn) voiceBtn.classList.remove("hidden");
+                  if (status)
+                    status.textContent =
+                      'Microfone ativado. Clique em "Falar Comando".';
+                } else {
+                  btn.classList.remove(
+                    "border-purple-600",
+                    "bg-purple-600",
+                    "text-white",
+                  );
+                  btn.classList.add("border-gray-300", "text-gray-400");
+                  icon.classList.remove("fa-microphone");
+                  icon.classList.add("fa-microphone-slash");
+                  text.textContent = "Mic: OFF";
+                  if (voiceBtn) voiceBtn.classList.add("hidden");
+                  if (this._recognitionActive) {
+                    this._recognition?.stop();
+                    this._recognitionActive = false;
+                  }
+                  if (status) status.textContent = "Microfone desativado.";
+                }
+              },
+
+              stopSpeaking() {
+                if ("speechSynthesis" in window) {
+                  window.speechSynthesis.cancel();
+                }
+              },
+
+      speakResponse(text) {
+                const status = document.getElementById("voiceStatus");
+
+                if (!("speechSynthesis" in window) || !text) {
+                  if (status) status.textContent = "Fala não suportada neste navegador";
+                  return;
+                }
+
+                if (status) status.textContent = `Falando: ${text.substring(0, 50)}...`;
+                console.log("[speakResponse] Texto:", text);
+
+                try {
+                  window.speechSynthesis.cancel();
+
+                  const utterance = new SpeechSynthesisUtterance(text);
+                  utterance.lang = "pt-BR";
+                  utterance.rate = 1.0;
+                  utterance.pitch = 1.0;
+                  utterance.volume = 1.0;
+
+                  const voices = window.speechSynthesis.getVoices();
+                  const ptVoice = voices.find((v) => v.lang?.includes("pt")) || voices[0];
+                  if (ptVoice) {
+                    utterance.voice = ptVoice;
+                    console.log("[speakResponse] Voz:", ptVoice.name);
+                  }
+
+                  const stopBtn = document.getElementById("stopSpeakingBtn");
+
+                  utterance.onstart = () => {
+                    if (status) status.textContent = "NITA está falando...";
+                  };
+
+                  utterance.onend = () => {
+                    if (status) status.textContent = "Aguardando novo comando...";
+                    if (stopBtn) stopBtn.classList.add("hidden");
+                  };
+
+                  utterance.onerror = (e) => {
+                    console.error("Erro na fala:", e.error);
+                    if (status) status.textContent = `Erro na fala: ${e.error}`;
+                    if (stopBtn) stopBtn.classList.add("hidden");
+                  };
+
+                  window.speechSynthesis.speak(utterance);
+                } catch (e) {
+                  console.error("Exceção na fala:", e);
+                  if (status) status.textContent = `Erro: ${e.message}`;
+                }
+              },
+                    { once: true },
+                  );
+                }
+
+                const ptVoice =
+                  voices.find((v) => v.lang?.includes("pt")) ||
+                  voices.find((v) => v.lang?.startsWith("pt")) ||
+                  voices[0];
+                if (ptVoice) {
+                  utterance.voice = ptVoice;
+                }
+
+                utterance.onstart = () => {
+                  if (status) status.textContent = "NITA está falando...";
+                };
+
+                utterance.onend = () => {
+                  if (status) status.textContent = "Aguardando novo comando...";
+                  if (stopBtn) stopBtn.classList.add("hidden");
+                };
+
+                utterance.onerror = (e) => {
+                  console.error("Erro na fala:", e.error);
+                  if (status) status.textContent = `Erro na fala: ${e.error}`;
+                  if (stopBtn) stopBtn.classList.add("hidden");
+                };
+
+                if (window.speechSynthesis.speaking) {
+                  window.speechSynthesis.cancel();
+                }
+                window.speechSynthesis.speak(utterance);
+              },
+
+              async loadDashboard() {
+                const html = `
+                          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                              <div class="bg-white rounded-lg shadow p-4">
+                                  <div class="flex items-center justify-between">
+                                      <div><p class="text-gray-500">Hipóteses Ativas</p><p class="text-2xl font-bold" id="statsHipotese">0</p></div>
+                                      <div class="p-3 rounded-full bg-indigo-100 text-indigo-600"><i class="fas fa-brain"></i></div>
+                                  </div>
+                              </div>
+                              <div class="bg-white rounded-lg shadow p-4">
+                                  <div class="flex items-center justify-between">
+                                      <div><p class="text-gray-500">Viés do Dia</p><p class="text-2xl font-bold" id="statsVies">neutro</p></div>
+                                      <div class="p-3 rounded-full bg-green-100 text-green-600"><i class="fas fa-chart-line"></i></div>
+                                  </div>
+                              </div>
+                              <div class="bg-white rounded-lg shadow p-4">
+                                  <div class="flex items-center justify-between">
+                                      <div><p class="text-gray-500">VIX</p><p class="text-2xl font-bold" id="statsVix">-</p></div>
+                                      <div class="p-3 rounded-full bg-blue-100 text-blue-600"><i class="fas fa-shield-alt"></i></div>
+                                  </div>
+                              </div>
+                              <div class="bg-white rounded-lg shadow p-4">
+                                  <div class="flex items-center justify-between">
+                                      <div><p class="text-gray-500">USD/BRL</p><p class="text-2xl font-bold" id="statsDolar">-</p></div>
+                                      <div class="p-3 rounded-full bg-yellow-100 text-yellow-600"><i class="fas fa-coins"></i></div>
+                                  </div>
+                              </div>
+                          </div>
+                          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                              <div class="bg-white rounded-lg shadow p-4">
+                                  <h2 class="text-lg font-semibold mb-4">Distribuição de Hipóteses</h2>
+                                  <div class="chart-container"><canvas id="sentimentChart"></canvas></div>
+                              </div>
+                              <div class="bg-white rounded-lg shadow p-4">
+                                  <h2 class="text-lg font-semibold mb-4">Indicadores de Mercado</h2>
+                                  <div class="chart-container"><canvas id="accuracyChart"></canvas></div>
+                              </div>
+                          </div>
+                      `;
+                document.getElementById("mainContent").innerHTML = html;
+
+                try {
+                  const [hipoteses, vies, snapshot] = await Promise.all([
+                    apiFetch("/hypotheses"),
+                    apiFetch("/vies/dia").catch(() => ({
+                      direcao: "neutro",
+                      forca: 0,
+                    })),
+                    apiFetch("/market/snapshot").catch(() => ({
+                      risk: { vix: 0, dxy: 0 },
+                      br: { wdo: 0 },
+                    })),
+                  ]);
+
+                  const ativas = (hipoteses || []).filter(
+                    (h) => h.status === "ativa",
+                  ).length;
+                  const avgConf =
+                    ativas > 0
+                      ? (hipoteses.reduce((s, h) => s + (h.confidence || 0), 0) /
+                          ativas) *
+                        100
+                      : 0;
+                  document.getElementById("statsHipotese").textContent = ativas;
+                  document.getElementById("statsVies").textContent =
+                    vies.direcao || "neutro";
+                  document.getElementById("statsVix").textContent =
+                    snapshot.risk.vix || "-";
+                  document.getElementById("statsDolar").textContent =
+                    snapshot.br.wdo || "-";
+
+                  const buyCount = (hipoteses || []).filter(
+                    (h) => h.title && h.title.toLowerCase().includes("alta"),
+                  ).length;
+                  const sellCount = (hipoteses || []).filter(
+                    (h) => h.title && h.title.toLowerCase().includes("revers"),
+                  ).length;
+                  const neutroCount = Math.max(ativas - buyCount - sellCount, 0);
+
+                  const sentimentCtx = document
+                    .getElementById("sentimentChart")
+                    ?.getContext("2d");
+                  if (sentimentCtx) {
+                    new Chart(sentimentCtx, {
+                      type: "doughnut",
+                      data: {
+                        labels: ["Alta", "Baixa/Reversão", "Neutro"],
+                        datasets: [
+                          {
+                            data: [buyCount, sellCount, neutroCount],
+                            backgroundColor: ["#10B981", "#EF4444", "#6B7280"],
+                          },
+                        ],
+                      },
+                    });
+                  }
+
+                  const accuracyCtx = document
+                    .getElementById("accuracyChart")
+                    ?.getContext("2d");
+                  if (accuracyCtx) {
+                    new Chart(accuracyCtx, {
+                      type: "bar",
+                      data: {
+                        labels: ["VIX", "DXY", "USD/BRL", "Confiança"],
+                        datasets: [
+                          {
+                            label: "Valor",
+                            data: [
+                              snapshot.risk.vix || 0,
+                              snapshot.risk.dxy || 0,
+                              snapshot.br.wdo || 0,
+                              avgConf,
+                            ],
+                            backgroundColor: [
+                              "#6366F1",
+                              "#3B82F6",
+                              "#F59E0B",
+                              "#10B981",
+                            ],
+                          },
+                        ],
+                      },
+                      options: { scales: { y: { beginAtZero: true } } },
+                    });
+                  }
+                } catch (e) {
+                  console.error("Erro no dashboard:", e);
+                }
+              },
+
+              async loadHipoteses() {
+                const data = await apiFetch("/hypotheses");
+                let html = `
+                          <div class="mb-4 flex justify-between items-center">
+                              <h2 class="text-2xl font-bold">Hipóteses Ativas</h2>
+                              <button onclick="window.criarHipotese()" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">
+                                  <i class="fas fa-plus mr-2"></i>Nova Hipótese
+                              </button>
+                          </div>
+                      `;
+                if (data && data.length > 0) {
+                  data.forEach((h) => {
+                    html += `
+                                  <div class="bg-white rounded-lg shadow p-4 mb-4">
+                                      <div class="flex justify-between items-start">
+                                          <div>
+                                              <h3 class="font-semibold text-lg">${h.title || "Sem título"}</h3>
+                                              <p class="text-sm text-gray-600">${h.description || ""}</p>
+                                              <p class="text-sm mt-2">Confiança: ${(h.confidence * 100).toFixed(0)}%</p>
+                                              <p class="text-sm mt-1">Status: <span class="px-2 py-1 rounded-full text-xs ${h.status === "ativa" ? "bg-green-100 text-green-800" : "bg-gray-100"}">${h.status}</span></p>
+                                          </div>
+                                          <div>
+                                              <button class="text-blue-600 hover:text-blue-800 mr-2"><i class="fas fa-edit"></i></button>
+                                              <button class="text-red-600 hover:text-red-800"><i class="fas fa-trash"></i></button>
+                                          </div>
+                                      </div>
+                                  </div>
+                              `;
+                  });
+                } else {
+                  html += '<p class="text-gray-500">Nenhuma hipótese encontrada.</p>';
+                }
+                document.getElementById("mainContent").innerHTML = html;
+              },
+
+              async loadVies() {
+                const data = await apiFetch("/vies/dia");
+                const forcaPercent = (data.forca * 100).toFixed(1);
+                const cor =
+                  data.direcao === "bullish"
+                    ? "text-green-600"
+                    : data.direcao === "bearish"
+                      ? "text-red-600"
+                      : "text-gray-600";
+                const icone =
+                  data.direcao === "bullish"
+                    ? "fa-arrow-up"
+                    : data.direcao === "bearish"
+                      ? "fa-arrow-down"
+                      : "fa-minus";
+                const detalhes = data.detalhes || {
+                  bullish: 0,
+                  bearish: 0,
+                  neutro: 0,
+                };
+                const html = `
+                          <div class="bg-white rounded-lg shadow p-6">
+                              <h2 class="text-2xl font-bold mb-6">Viés do Dia</h2>
+                              <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                  <div class="text-center p-4 border rounded-lg">
+                                      <p class="text-gray-500">Direção</p>
+                                      <p class="text-3xl font-bold ${cor}"><i class="fas ${icone} mr-2"></i>${data.direcao.toUpperCase()}</p>
+                                  </div>
+                                  <div class="text-center p-4 border rounded-lg">
+                                      <p class="text-gray-500">Força</p>
+                                      <p class="text-3xl font-bold">${forcaPercent}%</p>
+                                  </div>
+                                  <div class="text-center p-4 border rounded-lg">
+                                      <p class="text-gray-500">Confiança Total</p>
+                                      <p class="text-3xl font-bold">${(detalhes.bullish + detalhes.bearish + detalhes.neutro).toFixed(2)}</p>
+                                  </div>
+                              </div>
+                              <div class="mt-6">
+                                  <h3 class="font-semibold mb-2">Detalhamento dos Pesos</h3>
+                                  <div class="space-y-2">
+                                      <div class="flex justify-between"><span>Bullish:</span> <span class="font-medium">${detalhes.bullish.toFixed(2)}</span></div>
+                                      <div class="flex justify-between"><span>Bearish:</span> <span class="font-medium">${detalhes.bearish.toFixed(2)}</span></div>
+                                      <div class="flex justify-between"><span>Neutro:</span> <span class="font-medium">${detalhes.neutro.toFixed(2)}</span></div>
+                                  </div>
+                              </div>
+                          </div>
+                      `;
+                document.getElementById("mainContent").innerHTML = html;
+              },
+
+              async loadCalculations() {
+                if (typeof getCalculationsHTML === "function") {
+                  document.getElementById("mainContent").innerHTML =
+                    getCalculationsHTML();
+                  initCalculationsEvents();
+                  if (typeof renderizarTabelaPatrimonio === "function") {
+                    renderizarTabelaPatrimonio();
+                    atualizarGraficoPatrimonio();
+                  }
+                  if (document.getElementById("dataRegistro")) {
+                    document.getElementById("dataRegistro").value = new Date()
+                      .toISOString()
+                      .split("T")[0];
+                  }
+                  if (document.getElementById("formPatrimonio")) {
+                    document
+                      .getElementById("formPatrimonio")
+                      .addEventListener("submit", function (e) {
+                        e.preventDefault();
+                        adicionarRegistroPatrimonio();
+                      });
+                  }
+                  if (document.getElementById("calcularBtn")) {
+                    document
+                      .getElementById("calcularBtn")
+                      .addEventListener("click", calcularResultados);
+                  }
+                  if (typeof feather !== "undefined") feather.replace();
+                } else {
+                  document.getElementById("mainContent").innerHTML = `
+                              <div class="bg-yellow-100 text-yellow-700 p-4 rounded">
+                                  <i class="fas fa-exclamation-triangle mr-2"></i>
+                                  Erro: Módulo de cálculo não carregado. Verifique os scripts.
+                              </div>`;
+                }
+              },
+
+              async loadJournal() {
+                try {
+                  const resumo = await apiFetch("/simulador/resumo");
+                  const posicao = await apiFetch("/simulador/posicao");
+                  const html = `
+                              <div class="space-y-6">
+                                  <h2 class="text-2xl font-bold">Histórico de Operações</h2>
+                                  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                      <div class="bg-white rounded-lg shadow p-4 text-center">
+                                          <p class="text-gray-500 text-sm">Saldo Atual</p>
+                                          <p class="text-xl font-bold text-indigo-600">R$ ${resumo.saldo_atual.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>
+                                      </div>
+                                      <div class="bg-white rounded-lg shadow p-4 text-center">
+                                          <p class="text-gray-500 text-sm">Total Operações</p>
+                                          <p class="text-xl font-bold">${resumo.total_operacoes}</p>
+                                      </div>
+                                      <div class="bg-white rounded-lg shadow p-4 text-center">
+                                          <p class="text-gray-500 text-sm">Win Rate</p>
+                                          <p class="text-xl font-bold ${resumo.win_rate >= 50 ? "text-green-600" : "text-red-600"}">${resumo.win_rate.toFixed(1)}%</p>
+                                      </div>
+                                      <div class="bg-white rounded-lg shadow p-4 text-center">
+                                          <p class="text-gray-500 text-sm">Resultado Total</p>
+                                          <p class="text-xl font-bold ${resumo.resultado_total >= 0 ? "text-green-600" : "text-red-600"}">R$ ${resumo.resultado_total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>
+                                      </div>
+                                  </div>
+                                  ${
+                                    posicao && posicao.aberta
+                                      ? `
+                                      <div class="bg-white rounded-lg shadow p-4 border-l-4 ${posicao.direcao === "compra" ? "border-green-500" : "border-red-500"}">
+                                          <h3 class="font-bold text-lg">Posição Aberta</h3>
+                                          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-2">
+                                              <p><strong>Ativo:</strong> ${posicao.ativo}</p>
+                                              <p><strong>Direção:</strong> ${posicao.direcao}</p>
+                                              <p><strong>Entrada:</strong> ${posicao.preco_entrada}</p>
+                                              <p><strong>Contratos:</strong> ${posicao.contratos}</p>
+                                              <p><strong>Stop Loss:</strong> ${posicao.stop_loss}</p>
+                                              <p><strong>Take Profit:</strong> ${posicao.take_profit}</p>
+                                              <p><strong>Motivo:</strong> ${posicao.motivo || "-"}</p>
+                                          </div>
+                                      </div>
+                                  `
+                                      : '<div class="bg-gray-50 rounded-lg p-4 text-center text-gray-500">Nenhuma posição aberta</div>'
+                                  }
+                                  <div class="bg-white rounded-lg shadow p-4">
+                                      <h3 class="font-bold text-lg mb-4">Abrir Posição Simulada</h3>
+                                      <form id="abrirPosicaoForm" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                          <input type="text" name="ativo" placeholder="Ativo (ex: WDO)" value="WDO" class="p-2 border rounded">
+                                          <select name="direcao" class="p-2 border rounded"><option value="compra">Compra</option><option value="venda">Venda</option></select>
+                                          <input type="number" name="preco_entrada" placeholder="Preço Entrada" step="0.01" class="p-2 border rounded" required>
+                                          <input type="number" name="stop_loss" placeholder="Stop Loss" step="0.01" class="p-2 border rounded" required>
+                                          <input type="number" name="take_profit" placeholder="Take Profit" step="0.01" class="p-2 border rounded" required>
+                                          <input type="number" name="contratos" placeholder="Contratos" value="1" min="1" class="p-2 border rounded">
+                                          <input type="text" name="motivo" placeholder="Motivo" class="p-2 border rounded col-span-2 md:col-span-3">
+                                          <button type="submit" class="bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700 col-span-2 md:col-span-3">Abrir Posição</button>
+                                      </form>
+                                  </div>
+                              </div>
+                          `;
+                  document.getElementById("mainContent").innerHTML = html;
+                  document
+                    .getElementById("abrirPosicaoForm")
+                    ?.addEventListener("submit", async (e) => {
+                      e.preventDefault();
+                      const form = e.target;
+                      const body = Object.fromEntries(new FormData(form));
+                      body.contratos = parseInt(body.contratos) || 1;
+                      body.preco_entrada = parseFloat(body.preco_entrada);
+                      body.stop_loss = parseFloat(body.stop_loss);
+                      body.take_profit = parseFloat(body.take_profit);
+                      await apiFetch("/simulador/abrir", {
+                        method: "POST",
+                        body: JSON.stringify(body),
+                      });
+                      this.loadJournal();
+                    });
+                } catch (e) {
+                  document.getElementById("mainContent").innerHTML =
+                    `<div class="bg-red-100 text-red-700 p-4 rounded">Erro: ${e.message}</div>`;
+                }
+              },
+
+              async loadMarket() {
+                try {
+                  const snapshot = await apiFetch("/market/snapshot");
+                  const html = `
+                              <div class="space-y-6">
+                                  <h2 class="text-2xl font-bold">Mercado - Dados em Tempo Real</h2>
+                                  <p class="text-sm text-gray-500">Atualizado: ${new Date(snapshot.asof_utc).toLocaleString("pt-BR")}</p>
+                                  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                                      <div class="bg-white rounded-lg shadow p-4 text-center">
+                                          <p class="text-gray-500 text-sm">VIX (Medo)</p>
+                                          <p class="text-2xl font-bold ${snapshot.risk.vix > 20 ? "text-red-600" : "text-green-600"}">${snapshot.risk.vix}</p>
+                                          <p class="text-xs text-gray-400 mt-1">${snapshot.risk.vix > 20 ? "ALERTA: Risco alto" : "Normal"}</p>
+                                      </div>
+                                      <div class="bg-white rounded-lg shadow p-4 text-center">
+                                          <p class="text-gray-500 text-sm">DXY (Dólar Index)</p>
+                                          <p class="text-2xl font-bold ${snapshot.risk.dxy > 105 ? "text-red-600" : "text-blue-600"}">${snapshot.risk.dxy}</p>
+                                          <p class="text-xs text-gray-400 mt-1">${snapshot.risk.dxy > 105 ? "Dólar forte" : "Normal"}</p>
+                                      </div>
+                                      <div class="bg-white rounded-lg shadow p-4 text-center">
+                                          <p class="text-gray-500 text-sm">USD/BRL</p>
+                                          <p class="text-2xl font-bold text-yellow-600">${snapshot.br.wdo || "N/A"}</p>
+                                      </div>
+                                      <div class="bg-white rounded-lg shadow p-4 text-center">
+                                          <p class="text-gray-500 text-sm">S&P 500 Fut</p>
+                                          <p class="text-2xl font-bold">${snapshot.risk.spx_fut || "N/A"}</p>
+                                      </div>
+                                      <div class="bg-white rounded-lg shadow p-4 text-center">
+                                          <p class="text-gray-500 text-sm">DI1 (Juros BR)</p>
+                                          <p class="text-2xl font-bold">${snapshot.br.di1 ? (snapshot.br.di1 * 100).toFixed(2) + "%" : "N/A"}</p>
+                                      </div>
+                                  </div>
+                                  ${
+                                    snapshot.notes && snapshot.notes.length > 0
+                                      ? `
+                                      <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+                                          ${snapshot.notes.map((n) => `<p class="text-sm text-blue-700">${n}</p>`).join("")}
+                                      </div>
+                                  `
+                                      : ""
+                                  }
+                                  <div class="bg-white rounded-lg shadow p-4">
+                                      <h3 class="font-bold text-lg mb-4">Cotações (YFinance)</h3>
+                                      <div id="quotesContainer" class="space-y-2">
+                                          <p class="text-gray-500 text-sm">Clique para buscar cotações...</p>
+                                      </div>
+                                      <div class="flex gap-2 mt-4">
+                                          <select id="quoteSymbol" class="p-2 border rounded">
+                                              <option value="^BVSP">Ibovespa</option>
+                                              <option value="USDBRL=X">USD/BRL</option>
+                                              <option value="^VIX">VIX</option>
+                                              <option value="DXY">DXY</option>
+                                              <option value="^GSPC">S&P 500</option>
+                                              <option value="GC=F">Ouro</option>
+                                              <option value="CL=F">Petróleo</option>
+                                          </select>
+                                          <select id="quoteTimeframe" class="p-2 border rounded">
+                                              <option value="1d">1 dia</option>
+                                              <option value="5d">5 dias</option>
+                                              <option value="1mo">1 mês</option>
+                                          </select>
+                                          <button id="loadQuotesBtn" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">Buscar</button>
+                                      </div>
+                                  </div>
+                              </div>
+                          `;
+                  document.getElementById("mainContent").innerHTML = html;
+                  document
+                    .getElementById("loadQuotesBtn")
+                    ?.addEventListener("click", async () => {
+                      const symbol = document.getElementById("quoteSymbol").value;
+                      const timeframe =
+                        document.getElementById("quoteTimeframe").value;
+                      const container = document.getElementById("quotesContainer");
+                      container.innerHTML =
+                        '<p class="text-gray-500"><i class="fas fa-spinner fa-spin"></i> Buscando...</p>';
+                      try {
+                        const quotes = await apiFetch(
+                          `/market/quotes?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}&limit=20`,
+                        );
+                        if (quotes && quotes.length > 0) {
+                          const last = quotes[quotes.length - 1];
+                          container.innerHTML = `
+                                          <div class="bg-gray-50 rounded p-3">
+                                              <p class="font-bold">${symbol}</p>
+                                              <p class="text-sm">Último: ${last.close || "N/A"} | Abertura: ${last.open || "N/A"} | Máx: ${last.high || "N/A"} | Mín: ${last.low || "N/A"}</p>
+                                              <p class="text-xs text-gray-400">${quotes.length} candles carregados</p>
+                                          </div>
+                                      `;
+                        } else {
+                          container.innerHTML =
+                            '<p class="text-gray-500">Nenhum dado disponível</p>';
+                        }
+                      } catch (e) {
+                        container.innerHTML = `<p class="text-red-500">Erro: ${e.message}</p>`;
+                      }
+                    });
+                } catch (e) {
+                  document.getElementById("mainContent").innerHTML =
+                    `<div class="bg-red-100 text-red-700 p-4 rounded">Erro: ${e.message}</div>`;
+                }
+              },
+
+              async loadConfig() {
+                document.getElementById("mainContent").innerHTML = `
+                          <div class="bg-white rounded-lg shadow p-6">
+                              <h2 class="text-2xl font-bold mb-4">⚙️ Configurações</h2>
+                              <p class="text-gray-600">Clique no ícone de moeda 💰 no cabeçalho para configurar:</p>
+                              <ul class="list-disc list-inside mt-4 text-gray-600">
+                                  <li>Capital disponível para operar</li>
+                                  <li>Margem por contrato (WIN ~ R$5.000, WDO ~ R$500)</li>
+                                  <li>Risco máximo por trade (%)</li>
+                              </ul>
+                              <div class="mt-6 p-4 bg-gray-50 rounded">
+                                  <p class="font-semibold">📊 Configurações Atuais:</p>
+                                  <p>💰 Capital: R$ ${marginConfig.capital.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>
+                                  <p>📊 Margem por contrato: R$ ${marginConfig.margin_per_contract.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>
+                                  <p>🎯 Risco por trade: ${marginConfig.max_risk_percent * 100}% (R$ ${(marginConfig.capital * marginConfig.max_risk_percent).toLocaleString("pt-BR", { minimumFractionDigits: 2 })})</p>
+                                  <p>📈 Máximo de contratos: ${getMaxContracts()}</p>
+                              </div>
+                          </div>
+                      `;
+              },
+
+              async loadKnowledge() {
+                let stats = null;
+                let sources = {};
+                let transcripts = [];
+                try {
+                  const statsRes = await fetch(`${API_BASE}/knowledge/stats`);
+                  if (statsRes.ok) stats = await statsRes.json();
+                  const sourcesRes = await fetch(`${API_BASE}/knowledge/sources`);
+                  if (sourcesRes.ok)
+                    sources = (await sourcesRes.json()).sources || {};
+                  const transRes = await fetch(`${API_BASE}/knowledge/transcripts`);
+                  if (transRes.ok)
+                    transcripts = (await transRes.json()).transcripts || [];
+                } catch (e) {
+                  console.error("Erro knowledge:", e);
+                }
+
+                const sourcesHtml =
+                  Object.entries(sources)
+                    .map(
+                      ([src, count]) => `
+                          <div class="flex justify-between items-center p-2 bg-gray-50 rounded text-sm">
+                              <span class="truncate flex-1" title="${src}">${src}</span>
+                              <span class="ml-2 bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full text-xs font-medium">${count} chunks</span>
+                          </div>
+                      `,
+                    )
+                    .join("") ||
+                  '<p class="text-gray-400 text-sm">Nenhuma fonte adicionada ainda</p>';
+
+                const transcriptsHtml =
+                  transcripts
+                    .map(
+                      (t) => `
+                          <div class="p-2 bg-gray-50 rounded text-sm">
+                              <p class="truncate" title="${t.url}">${t.url}</p>
+                              <p class="text-xs text-gray-400">Id: ${t.id}</p>
+                          </div>
+                      `,
+                    )
+                    .join("") ||
+                  '<p class="text-gray-400 text-sm">Nenhuma transcrição</p>';
+
+                document.getElementById("mainContent").innerHTML = `
+                          <div class="space-y-6">
+                              <div class="bg-white rounded-lg shadow p-6">
+                                  <h2 class="text-2xl font-bold mb-2">🧠 Base de Conhecimento da NITA</h2>
+                                  <p class="text-gray-500 mb-6">Adicione vídeos e textos para a Nita aprender sobre mercado financeiro.</p>
+
+                                  <!-- Stats -->
+                                  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                                      <div class="bg-indigo-50 p-4 rounded-lg text-center">
+                                          <p class="text-3xl font-bold text-indigo-600">${stats?.total_chunks || 0}</p>
+                                          <p class="text-sm text-gray-600">Chunks</p>
+                                      </div>
+                                      <div class="bg-green-50 p-4 rounded-lg text-center">
+                                          <p class="text-3xl font-bold text-green-600">${stats?.total_documents || 0}</p>
+                                          <p class="text-sm text-gray-600">Documentos</p>
+                                      </div>
+                                      <div class="bg-yellow-50 p-4 rounded-lg text-center">
+                                          <p class="text-3xl font-bold text-yellow-600">${stats?.transcripts_stored || 0}</p>
+                                          <p class="text-sm text-gray-600">Transcrições</p>
+                                      </div>
+                                      <div class="bg-purple-50 p-4 rounded-lg text-center">
+                                          <p class="text-3xl font-bold text-purple-600">${Object.keys(sources).length}</p>
+                                          <p class="text-sm text-gray-600">Fontes</p>
+                                      </div>
+                                  </div>
+
+                                  <!-- Adicionar Vídeo -->
+                                  <div class="border rounded-lg p-5 mb-6">
+                                      <h3 class="text-lg font-semibold mb-3"><i class="fab fa-youtube text-red-500 mr-2"></i>Adicionar Vídeo do YouTube</h3>
+                                      <p class="text-sm text-gray-500 mb-3">Cole o link de um vídeo sobre mercado. A Nita vai transcrever e armazenar o conhecimento.</p>
+                                      <div class="flex gap-2">
+                                          <input type="url" id="videoUrl" placeholder="https://www.youtube.com/watch?v=..." class="flex-1 px-3 py-2 border rounded-md text-sm">
+                                          <input type="text" id="videoTitle" placeholder="Título (opcional)" class="w-48 px-3 py-2 border rounded-md text-sm">
+                                          <button onclick="window.addVideoKnowledge()" class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 text-sm font-medium">
+                                              <i class="fas fa-download mr-1"></i> Transcrever
+                                          </button>
+                                      </div>
+                                      <div id="videoStatus" class="mt-2 text-sm"></div>
+                                      <div id="videoProgressContainer" class="mt-3 hidden">
+                                          <div class="bg-gray-100 rounded-full h-3 overflow-hidden">
+                                              <div id="videoProgressBar" class="h-full bg-gradient-to-r from-red-500 to-red-600 transition-all duration-500 rounded-full" style="width: 0%"></div>
+                                          </div>
+                                          <div class="flex justify-between items-center mt-1 text-xs text-gray-500">
+                                              <span id="videoProgressStage">-</span>
+                                              <span id="videoProgressDetails">-</span>
+                                          </div>
+                                          <div class="flex justify-between items-center mt-1 text-xs text-gray-400">
+                                              <span id="videoProgressEta"></span>
+                                              <span id="videoProgressPercent">0%</span>
+                                          </div>
+                                      </div>
+                                  </div>
+
+                                  <!-- Adicionar Texto -->
+                                  <div class="border rounded-lg p-5 mb-6">
+                                      <h3 class="text-lg font-semibold mb-3"><i class="fas fa-file-alt text-blue-500 mr-2"></i>Adicionar Texto</h3>
+                                      <p class="text-sm text-gray-500 mb-3">Cole texto sobre mercado para a Nita aprender.</p>
+                                      <div class="space-y-3">
+                                          <input type="text" id="textSource" placeholder="Fonte (ex: livro, artigo, aula)" class="w-full px-3 py-2 border rounded-md text-sm">
+                                          <input type="text" id="textTitle" placeholder="Título (opcional)" class="w-full px-3 py-2 border rounded-md text-sm">
+                                          <textarea id="textContent" rows="4" placeholder="Cole o texto aqui..." class="w-full px-3 py-2 border rounded-md text-sm"></textarea>
+                                          <button onclick="window.addTextKnowledge()" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 text-sm font-medium">
+                                              <i class="fas fa-plus mr-1"></i> Adicionar à Base
+                                          </button>
+                                      </div>
+                                      <div id="textStatus" class="mt-2 text-sm"></div>
+                                  </div>
+
+                                  <!-- Fontes -->
+                                  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                      <div>
+                                          <h3 class="text-lg font-semibold mb-3">📚 Fontes na Base</h3>
+                                          <div class="space-y-2 max-h-60 overflow-y-auto">${sourcesHtml}</div>
+                                      </div>
+                                      <div>
+                                          <h3 class="text-lg font-semibold mb-3">🎬 Transcrições Armazenadas</h3>
+                                          <div class="space-y-2 max-h-60 overflow-y-auto">${transcriptsHtml}</div>
+                                      </div>
+                                  </div>
+                              </div>
+                          </div>
+                      `;
+              },
+
+              initCharts() {
+                const sentimentCtx = document
+                  .getElementById("sentimentChart")
+                  ?.getContext("2d");
+                if (sentimentCtx) {
+                  new Chart(sentimentCtx, {
+                    type: "doughnut",
+                    data: {
+                      labels: ["Positivo", "Neutro", "Negativo"],
+                      datasets: [
+                        {
+                          data: [42, 35, 23],
+                          backgroundColor: ["#10B981", "#6B7280", "#EF4444"],
+                        },
+                      ],
+                    },
+                  });
+                }
+                const accuracyCtx = document
+                  .getElementById("accuracyChart")
+                  ?.getContext("2d");
+                if (accuracyCtx) {
+                  new Chart(accuracyCtx, {
+                    type: "line",
+                    data: {
+                      labels: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul"],
+                      datasets: [
+                        {
+                          label: "Acurácia",
+                          data: [72, 75, 78, 82, 85, 83, 87],
+                          borderColor: "#3B82F6",
+                        },
+                      ],
+                    },
+                  });
+                }
+              },
+            };
+
+            // ========== FUNÇÕES AUXILIARES GLOBAIS ==========
+            window.criarHipotese = async function () {
+              const titulo = prompt("Título da hipótese:");
+              if (!titulo) return;
+              const tipo = prompt("Tipo (setup/sentimento/indicador):") || "setup";
+              const direcao = prompt("Direção (bullish/bearish/neutra):") || "neutra";
+              const confianca = parseFloat(prompt("Confiança (0.0 a 1.0):") || "0.5");
+              const razao = prompt("理由/为什么/ reason:") || "";
+
+              try {
+                const res = await fetch(`${API_BASE}/hypotheses/`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    titulo,
+                    tipo,
+                    direcao,
+                    confianca,
+                    razao,
+                  }),
+                });
+                const data = await res.json();
+                if (data.success) {
+                  alert("Hipótese criada com sucesso!");
+                  pageManager.loadPage("hipoteses");
+                } else {
+                  alert("Erro ao criar: " + (data.detail || "desconhecido"));
+                }
+              } catch (e) {
+                alert("Erro: " + e.message);
+              }
+            };
+
+            window.setNitaMode = setNitaMode;
+            window.startNita = startNita;
+            window.stopNita = stopNita;
+
+            // ========== NITA VISION FUNCTIONS ==========
+            window.visionAnalyze = async function () {
+              const el = document.getElementById("visionParecer");
+              el.innerHTML =
+                '<i class="fas fa-spinner fa-spin mr-2"></i> Analisando todas as fontes de mercado...';
+              try {
+                const res = await fetch(`${API_BASE}/vision/analyze`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ full_analysis: true }),
+                });
+                const data = await res.json();
+                el.innerHTML = `<div class="whitespace-pre-wrap text-sm leading-relaxed">${data.parecer || JSON.stringify(data, null, 2)}</div>`;
+                if (data.sinais_operacionais?.length) {
+                  document.getElementById("visionDecision").innerHTML = `
+                    <div class="space-y-2">
+                      ${data.sinais_operacionais
+                        .map(
+                          (s) => `
+                        <div class="p-3 rounded-lg ${s.direction === "buy" ? "bg-green-50 border border-green-200" : s.direction === "sell" ? "bg-red-50 border border-red-200" : "bg-yellow-50 border border-yellow-200"}">
+                          <p class="font-bold">${s.direction?.toUpperCase()} — ${s.type}</p>
+                          <p class="text-sm">Confiança: ${(s.confidence * 100).toFixed(0)}%</p>
+                        </div>
+                      `,
+                        )
+                        .join("")}
+                    </div>
+                  `;
+                }
+              } catch (e) {
+                el.innerHTML = `<div class="text-red-500">Erro: ${e.message}</div>`;
+              }
+            };
+
+            window.visionQuickScan = async function () {
+              const el = document.getElementById("visionParecer");
+              el.innerHTML =
+                '<i class="fas fa-spinner fa-spin mr-2"></i> Scan rápido...';
+              try {
+                const res = await fetch(`${API_BASE}/vision/analyze`, {
+                  method: "POST",
+                });
+                const data = await res.json();
+                el.innerHTML = `<div class="whitespace-pre-wrap text-sm">${data.parecer || JSON.stringify(data, null, 2)}</div>`;
+              } catch (e) {
+                el.innerHTML = `<div class="text-red-500">Erro: ${e.message}</div>`;
+              }
+            };
+
+            window.visionExecute = async function () {
+              const el = document.getElementById("visionDecision");
+              el.innerHTML =
+                '<i class="fas fa-spinner fa-spin mr-2"></i> Analisando e decidendo...';
+              try {
+                const res = await fetch(`${API_BASE}/vision/execute`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ auto_execute: false }),
+                });
+                const data = await res.json();
+                const d = data.decision || {};
+                const exec = data.execution || {};
+                el.innerHTML = `
+                  <div class="p-4 rounded-lg ${d.action === "BUY" ? "bg-green-50 border border-green-200" : d.action === "SELL" ? "bg-red-50 border border-red-200" : "bg-gray-50 border border-gray-200"}">
+                    <p class="font-bold text-lg">${d.action || "HOLD"}</p>
+                    <p class="text-sm mt-1">${d.reason || ""}</p>
+                    <p class="text-xs mt-1">Confiança: ${((d.confidence || 0) * 100).toFixed(0)}%</p>
+                    <p class="text-xs mt-2">Status: ${exec.status || ""}</p>
+                    ${exec.message ? `<p class="text-xs text-gray-500">${exec.message}</p>` : ""}
+                  </div>
+                `;
+              } catch (e) {
+                el.innerHTML = `<div class="text-red-500">Erro: ${e.message}</div>`;
+              }
+            };
+
+            window.visionParecer = async function () {
+              const el = document.getElementById("visionParecer");
+              el.innerHTML =
+                '<i class="fas fa-spinner fa-spin mr-2"></i> Carregando parecer...';
+              try {
+                const res = await fetch(`${API_BASE}/vision/parecer`);
+                const data = await res.json();
+                el.innerHTML = `<div class="whitespace-pre-wrap text-sm">${data.parecer || data.message || "Sem parecer disponível."}</div>`;
+              } catch (e) {
+                el.innerHTML = `<div class="text-red-500">Erro: ${e.message}</div>`;
+              }
+            };
+
+            window.visionSource = async function (name) {
+              const el = document.getElementById("visionSourceData");
+              el.innerHTML =
+                '<i class="fas fa-spinner fa-spin mr-2"></i> Capturando dados...';
+              try {
+                const res = await fetch(`${API_BASE}/vision/sources/${name}`);
+                const data = await res.json();
+                el.innerHTML = `<pre class="text-xs bg-gray-50 p-3 rounded overflow-auto max-h-96">${JSON.stringify(data, null, 2)}</pre>`;
+              } catch (e) {
+                el.innerHTML = `<div class="text-red-500">Erro: ${e.message}</div>`;
+              }
+            };
+
+            window.visionLearningReport = async function () {
+              const el = document.getElementById("visionLearning");
+              el.innerHTML =
+                '<i class="fas fa-spinner fa-spin mr-2"></i> Carregando relatório...';
+              try {
+                const res = await fetch(`${API_BASE}/vision/learning/report`);
+                const data = await res.json();
+                const ops = data.operations || {};
+                const anals = data.analyses || {};
+                el.innerHTML = `
+                  <div class="grid grid-cols-2 gap-3 text-sm">
+                    <div class="p-3 bg-green-50 rounded">
+                      <p class="text-gray-500">Win Rate</p>
+                      <p class="text-xl font-bold text-green-600">${((ops.win_rate || 0) * 100).toFixed(1)}%</p>
+                    </div>
+                    <div class="p-3 bg-blue-50 rounded">
+                      <p class="text-gray-500">Total Operações</p>
+                      <p class="text-xl font-bold text-blue-600">${ops.total || 0}</p>
+                    </div>
+                    <div class="p-3 bg-purple-50 rounded">
+                      <p class="text-gray-500">PnL Total</p>
+                      <p class="text-xl font-bold ${ops.total_pnl >= 0 ? "text-green-600" : "text-red-600"}">R$ ${ops.total_pnl || 0}</p>
+                    </div>
+                    <div class="p-3 bg-yellow-50 rounded">
+                      <p class="text-gray-500">Acurácia Análises</p>
+                      <p class="text-xl font-bold text-yellow-600">${((anals.accuracy_rate || 0) * 100).toFixed(1)}%</p>
+                    </div>
+                  </div>
+                  ${data.insights?.length ? `<div class="mt-3 space-y-1">${data.insights.map((i) => `<p class="text-xs text-gray-600">💡 ${i}</p>`).join("")}</div>` : ""}
+                `;
+              } catch (e) {
+                el.innerHTML = `<div class="text-red-500">Erro: ${e.message}</div>`;
+              }
+            };
+
+            window.visionRecentOps = async function () {
+              const el = document.getElementById("visionLearning");
+              el.innerHTML =
+                '<i class="fas fa-spinner fa-spin mr-2"></i> Carregando operações...';
+              try {
+                const res = await fetch(
+                  `${API_BASE}/vision/learning/operations?limit=10`,
+                );
+                const data = await res.json();
+                if (!data.length) {
+                  el.innerHTML =
+                    '<p class="text-gray-500">Nenhuma operação registrada.</p>';
+                  return;
+                }
+                el.innerHTML = `
+                  <div class="space-y-2">
+                    ${data
+                      .map(
+                        (o) => `
+                      <div class="p-3 rounded border text-sm ${o.result === "win" ? "bg-green-50" : o.result === "loss" ? "bg-red-50" : "bg-gray-50"}">
+                        <div class="flex justify-between">
+                          <span class="font-bold">${o.asset} ${o.direction?.toUpperCase()}</span>
+                          <span class="${o.pnl >= 0 ? "text-green-600" : "text-red-600"}">R$ ${o.pnl || 0}</span>
+                        </div>
+                        <p class="text-xs text-gray-500">${new Date(o.timestamp).toLocaleString("pt-BR")} — Confiança: ${((o.confidence || 0) * 100).toFixed(0)}%</p>
+                      </div>
+                    `,
+                      )
+                      .join("")}
+                  </div>
+                `;
+              } catch (e) {
+                el.innerHTML = `<div class="text-red-500">Erro: ${e.message}</div>`;
+              }
+            };
+
+            // ========== BASE DE CONHECIMENTO ==========
+            window.addVideoKnowledge = async function () {
+              const url = document.getElementById("videoUrl")?.value;
+              const title = document.getElementById("videoTitle")?.value || "";
+              const statusEl = document.getElementById("videoStatus");
+              const progressContainer = document.getElementById(
+                "videoProgressContainer",
+              );
+              const progressBar = document.getElementById("videoProgressBar");
+              const progressStage = document.getElementById("videoProgressStage");
+              const progressDetails = document.getElementById("videoProgressDetails");
+              const progressEta = document.getElementById("videoProgressEta");
+              const progressPercent = document.getElementById("videoProgressPercent");
+              if (!url) {
+                statusEl.innerHTML =
+                  '<span class="text-red-500">Cole a URL do vídeo</span>';
+                return;
+              }
+
+              statusEl.innerHTML =
+                '<span class="text-yellow-600"><i class="fas fa-spinner fa-spin mr-1"></i> Iniciando transcrição...</span>';
+              progressContainer.classList.remove("hidden");
+              progressBar.style.width = "0%";
+              progressStage.textContent = "Preparando...";
+              progressDetails.textContent = "";
+              progressEta.textContent = "";
+              progressPercent.textContent = "0%";
+
+              try {
+                const res = await fetch(`${API_BASE}/knowledge/video/transcribe`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ url, title, tags: ["mercado", "video"] }),
+                });
+                const data = await res.json();
+                if (data.success) {
+                  if (data.already_exists) {
+                    if (data.in_knowledge_base) {
+                      statusEl.innerHTML = `<span class="text-blue-600"><i class="fas fa-info-circle mr-1"></i> ${data.message}</span>`;
+                    } else {
+                      statusEl.innerHTML = `<span class="text-yellow-600"><i class="fas fa-exclamation-triangle mr-1"></i> ${data.message} Deseja reprocessar?</span>`;
+                    }
+                    progressContainer.classList.add("hidden");
+                    return;
+                  }
+
+                  statusEl.innerHTML = `<span class="text-green-600"><i class="fas fa-check mr-1"></i> Transcrição iniciada! Aguarde...</span>`;
+                  const pollStart = Date.now();
+                  const MAX_POLL_MS = 10 * 60 * 1000;
+                  let consecutiveErrors = 0;
+                  const MAX_CONSECUTIVE_ERRORS = 5;
+
+                  const checkStatus = setInterval(async () => {
+                    if (Date.now() - pollStart > MAX_POLL_MS) {
+                      statusEl.innerHTML = `<span class="text-red-500"><i class="fas fa-times-circle mr-1"></i> Tempo limite excedido (10 min). O processo continua em segundo plano.</span>`;
+                      progressStage.textContent = "Tempo esgotado";
+                      progressStage.style.color = "#ef4444";
+                      clearInterval(checkStatus);
+                      return;
+                    }
+
+                    try {
+                      const taskRes = await fetch(
+                        `${API_BASE}/knowledge/task/${data.task_id}`,
+                      );
+                      if (!taskRes.ok) {
+                        consecutiveErrors++;
+                        if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+                          statusEl.innerHTML = `<span class="text-red-500"><i class="fas fa-times-circle mr-1"></i> Falha ao consultar status do processo.</span>`;
+                          clearInterval(checkStatus);
+                        }
+                        return;
+                      }
+                      const taskData = await taskRes.json();
+                      if (!taskData || !taskData.status) {
+                        consecutiveErrors++;
+                        return;
+                      }
+                      consecutiveErrors = 0;
+
+                      if (taskData.status === "completed") {
+                        statusEl.innerHTML = `<span class="text-green-600"><i class="fas fa-check-circle mr-1"></i> Vídeo transcrito e adicionado à base! Recarregando...</span>`;
+                        progressBar.style.width = "100%";
+                        progressStage.textContent = "Concluído!";
+                        progressStage.style.color = "";
+                        progressPercent.textContent = "100%";
+                        clearInterval(checkStatus);
+                        setTimeout(() => {
+                          progressContainer.classList.add("hidden");
+                          pageManager.loadPage("knowledge");
+                        }, 1500);
+                      } else if (taskData.status === "failed") {
+                        const errorMsg =
+                          taskData.error || "Erro desconhecido na transcrição";
+                        statusEl.innerHTML = `<span class="text-red-500"><i class="fas fa-times-circle mr-1"></i> ${errorMsg}</span>`;
+                        progressStage.textContent = "Erro!";
+                        progressStage.style.color = "#ef4444";
+                        clearInterval(checkStatus);
+                      } else if (taskData.status === "running") {
+                        const progress = taskData.progress || {};
+                        const pct = progress.overall_percentage || 0;
+                        const stageLabel = progress.stage_label || "Processando...";
+                        const stage = progress.stage || "";
+
+                        progressBar.style.width = `${pct}%`;
+                        progressPercent.textContent = `${Math.round(pct)}%`;
+                        progressStage.textContent = stageLabel;
+                        progressStage.style.color = "";
+
+                        let details = "";
+                        let eta = "";
+                        if (stage === "downloading") {
+                          details = `${progress.downloaded || "0"} / ${progress.total || "..."} | ${progress.speed || ""}`;
+                          eta = progress.eta ? `ETA: ${progress.eta}` : "";
+                        } else if (stage === "transcribing") {
+                          details = `Segmento ${progress.segment || 0}/${progress.total_segments || "?"} | ${progress.elapsed || ""}`;
+                          if (progress.segment > 0 && progress.total_segments > 0) {
+                            const elapsed = parseTimeToSeconds(
+                              progress.elapsed || "0s",
+                            );
+                            const rate = progress.segment / elapsed || 0.01;
+                            const remaining =
+                              (progress.total_segments - progress.segment) / rate;
+                            eta = `ETA: ${formatEta(remaining)}`;
+                          }
+                        }
+                        progressDetails.textContent = details;
+                        progressEta.textContent = eta;
+                      }
+                    } catch (pollErr) {
+                      consecutiveErrors++;
+                      if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+                        statusEl.innerHTML = `<span class="text-red-500"><i class="fas fa-times-circle mr-1"></i> Falha de conexão ao consultar status.</span>`;
+                        clearInterval(checkStatus);
+                      }
+                    }
+                  }, 3000);
+                } else {
+                  statusEl.innerHTML = `<span class="text-red-500">Erro: ${data.detail || "Falha ao iniciar"}</span>`;
+                  progressContainer.classList.add("hidden");
+                }
+              } catch (e) {
+                statusEl.innerHTML = `<span class="text-red-500">Erro: ${e.message}</span>`;
+                progressContainer.classList.add("hidden");
+              }
+            };
+
+            window.addTextKnowledge = async function () {
+              const source = document.getElementById("textSource")?.value;
+              const title = document.getElementById("textTitle")?.value || "";
+              const text = document.getElementById("textContent")?.value;
+              const statusEl = document.getElementById("textStatus");
+              if (!source || !text) {
+                statusEl.innerHTML =
+                  '<span class="text-red-500">Preencha fonte e texto</span>';
+                return;
+              }
+
+              statusEl.innerHTML =
+                '<span class="text-yellow-600"><i class="fas fa-spinner fa-spin mr-1"></i> Adicionando...</span>';
+
+              try {
+                const res = await fetch(`${API_BASE}/knowledge/text/add`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    text,
+                    source,
+                    title,
+                    tags: ["texto", "manual"],
+                  }),
+                });
+                const data = await res.json();
+                if (data.success) {
+                  statusEl.innerHTML = `<span class="text-green-600"><i class="fas fa-check mr-1"></i> Texto adicionado! Recarregando...</span>`;
+                  setTimeout(() => pageManager.loadPage("knowledge"), 1000);
+                } else {
+                  statusEl.innerHTML = `<span class="text-red-500">Erro: ${data.detail || "Falha"}</span>`;
+                }
+              } catch (e) {
+                statusEl.innerHTML = `<span class="text-red-500">Erro: ${e.message}</span>`;
+              }
+            };
+
+            // ========== INICIALIZAÇÃO ==========
+            document.addEventListener("DOMContentLoaded", async () => {
+              // Carrega configurações de margem
+              loadMarginConfig();
+
+              if (authToken) {
+                try {
+                  await apiFetch("/auth/me");
+                  document.getElementById("loginScreen").classList.add("hidden");
+                  document.getElementById("mainPanel").classList.remove("hidden");
+                  document.getElementById("userName").textContent = "Usuário";
+                  document.getElementById("userEmail").textContent = "conectado";
+                  pageManager.loadPage("dashboard");
+                } catch (e) {
+                  logout();
+                }
+              }
+
+              const doLogin = async () => {
+                const username = document.getElementById("loginUsername").value;
+                const password = document.getElementById("loginPassword").value;
+                const errorDiv = document.getElementById("loginError");
+                errorDiv.classList.add("hidden");
+
+                if (!username || !password) {
+                  errorDiv.textContent = "Preencha usuário e senha";
+                  errorDiv.classList.remove("hidden");
+                  return;
+                }
+
+                try {
+                  await login(username, password);
+                  localStorage.setItem("ws_user", username);
+                  localStorage.setItem("ws_logged", "true");
+                  document.getElementById("loginScreen").classList.add("hidden");
+                  document.getElementById("mainPanel").classList.remove("hidden");
+                  document.getElementById("userName").textContent = username;
+                  document.getElementById("userEmail").textContent = "conectado";
+                  pageManager.loadPage("dashboard");
+                } catch (e) {
+                  errorDiv.textContent = "Usuário ou senha inválidos";
+                  errorDiv.classList.remove("hidden");
+                }
+              };
+
+              document.getElementById("btnLogin").addEventListener("click", doLogin);
+              document
+                .getElementById("loginPassword")
+                .addEventListener("keypress", (e) => {
+                  if (e.key === "Enter") doLogin();
+                });
+
+              if (localStorage.getItem("ws_logged") === "true") {
+                const savedUser = localStorage.getItem("ws_user");
+                document.getElementById("loginUsername").value = savedUser || "";
+                document.getElementById("loginPassword").value = "********";
+                if (savedUser) doLogin();
+              }
+
+              document
+                .getElementById("sidebarToggle")
+                .addEventListener("click", () => {
+                  document
+                    .getElementById("sidebar")
+                    .classList.remove("-translate-x-full");
+                  document.getElementById("sidebar").classList.add("translate-x-0");
+                });
+              document
+                .getElementById("sidebarClose")
+                .addEventListener("click", () => {
+                  document
+                    .getElementById("sidebar")
+                    .classList.add("-translate-x-full");
+                  document
+                    .getElementById("sidebar")
+                    .classList.remove("translate-x-0");
+                });
+
+              document.querySelectorAll(".nav-item").forEach((item) => {
+                item.addEventListener("click", (e) => {
+                  e.preventDefault();
+                  const page = item.dataset.page;
+                  if (page) {
+                    document
+                      .querySelectorAll(".nav-item")
+                      .forEach((n) =>
+                        n.classList.remove("bg-indigo-700", "text-white"),
+                      );
+                    item.classList.add("bg-indigo-700", "text-white");
+                    pageManager.loadPage(page);
+                  }
+                });
+              });
+
+              document.getElementById("logoutBtn").addEventListener("click", logout);
+
+              document.querySelectorAll(".theme-btn[data-theme]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                  const theme = btn.dataset.theme;
+                  document.body.className = `theme-${theme} font-sans`;
+                  document.querySelectorAll(".theme-btn").forEach((b) => {
+                    b.classList.remove("bg-white", "shadow");
+                    b.classList.add("bg-gray-200");
+                  });
+                  btn.classList.add("bg-white", "shadow");
+                });
+              });
+
+              document
+                .getElementById("notificationsBtn")
+                .addEventListener("click", () => {
+                  alert("Nenhuma notificação no momento");
+                });
+
+              // Modal de margem
+              document
+                .getElementById("marginConfigBtn")
+                .addEventListener("click", () => {
+                  document.getElementById("marginModal").classList.add("active");
+                });
+              document
+                .getElementById("closeMarginModal")
+                .addEventListener("click", () => {
+                  document.getElementById("marginModal").classList.remove("active");
+                });
+              document
+                .getElementById("saveMarginConfig")
+                .addEventListener("click", saveMarginConfig);
+
+              document
+                .getElementById("marginModal")
+                .addEventListener("click", (e) => {
+                  if (e.target === document.getElementById("marginModal")) {
+                    document.getElementById("marginModal").classList.remove("active");
+                  }
+                });
+
+              // Helper functions for transcription progress
+              window.parseTimeToSeconds = function (timeStr) {
+                if (!timeStr) return 0;
+                const match = timeStr.match(/(\d+)h(\d+)m|(\d+)m(\d+)s|(\d+)s/);
+                if (!match) return 0;
+                if (match[1])
+                  return parseInt(match[1]) * 3600 + parseInt(match[2]) * 60;
+                if (match[3]) return parseInt(match[3]) * 60 + parseInt(match[4]);
+                return parseInt(match[5]);
+              };
+
+              window.formatEta = function (seconds) {
+                if (!seconds || seconds < 0) return "Calculando...";
+                if (seconds < 60) return `${Math.round(seconds)}s`;
+                if (seconds < 3600)
+                  return `${Math.floor(seconds / 60)}m${Math.round(seconds % 60)}s`;
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                return `${h}h${m}m`;
+              };
+
+              // Flash Card global functions
+              window._flashCards = [];
+              window.removeFlashCard = function (id) {
+                window._flashCards = window._flashCards.filter((c) => c.id !== id);
+                const container = document.getElementById("flashCardsContainer");
+                if (container) {
+                  const cards = window._flashCards;
+                  const countBadge = document.getElementById("flashCardCount");
+                  if (cards.length === 0) {
+                    container.innerHTML =
+                      '<p class="text-gray-400 text-sm italic">Nenhum alerta no momento.</p>';
+                    if (countBadge) countBadge.classList.add("hidden");
+                    return;
+                  }
+                  if (countBadge) {
+                    countBadge.textContent = cards.length;
+                    countBadge.classList.remove("hidden");
+                  }
+                  container.innerHTML = cards
+                    .map(
+                      (card) => `
+                    <div class="flash-card ${card.tipo}" data-id="${card.id}">
+                      <button class="flash-card-close" onclick="removeFlashCard(${card.id})" title="Fechar alerta">
+                        <i class="fas fa-times"></i>
+                      </button>
+                      <div class="flash-card-header">
+                        <i class="fas ${card.icone} flash-card-alert-icon"></i>
+                        ${card.titulo}
+                      </div>
+                      <div class="flash-card-body">${card.conteudo}</div>
+                      <div class="flash-card-timestamp">
+                        <i class="fas fa-clock mr-1"></i>${card.timestamp}
+                      </div>
+                    </div>
+                  `,
+                    )
+                    .join("");
+                }
+              };
+            });
+    </script>
+    <script src="js/calculos.js"></script>
+    <script>
+      // AOS initialization
+      if (typeof AOS !== "undefined") AOS.init();
+      if (typeof feather !== "undefined") feather.replace();
+    </script>
+  </body>
+</html>
